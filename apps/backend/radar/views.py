@@ -4,14 +4,26 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, OperationalError
 from django.db.models import Count, Q
 from django.forms.models import model_to_dict
-from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.conf import settings
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 from . import forms as ui, services as svc
 from .models import Block, Cabinet, Maintenance, Slot, Status, Tower
 from .presentation import block_data, form_fields, page, status_data
+
+
+@never_cache
+@require_http_methods(["GET", "HEAD"])
+def web_app(request):
+    try:
+        index = (settings.WEB_DIST / "index.html").open("rb")
+    except FileNotFoundError:
+        return HttpResponse("Giao diện chưa được xây dựng. Chạy npm run build.", status=503)
+    return FileResponse(index, content_type="text/html; charset=utf-8")
 
 
 @require_GET
@@ -85,7 +97,7 @@ def editor(request, title, form_type, submit, back, initial=None, note=""):
         try:
             result = submit(form.cleaned_data)
             messages.success(request, "Đã lưu thay đổi.")
-            return redirect(result or back)
+            return JsonResponse({"redirectTo": result or back})
         except ValidationError as exc:
             if getattr(exc, "code", None) == "NOT_FOUND":
                 raise Http404 from exc
@@ -97,7 +109,8 @@ def editor(request, title, form_type, submit, back, initial=None, note=""):
             if "locked" not in str(exc).lower():
                 raise
             form.add_error(None, "Cơ sở dữ liệu đang bận. Vui lòng thử lại.")
-    return page(request, "form", fields=form_fields(form), errors=list(form.non_field_errors()), title=title, back=back, note=note)
+    return page(request, "form", http_status=422 if request.method == "POST" else 200,
+                fields=form_fields(form), errors=list(form.non_field_errors()), title=title, back=back, note=note)
 
 
 @require_http_methods(["GET", "POST"])

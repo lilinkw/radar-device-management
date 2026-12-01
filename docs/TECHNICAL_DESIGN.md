@@ -5,7 +5,7 @@
 Date: 2026-12-01 | Version: 0.1 | Status: proposed technical baseline; not implemented.
 Authoritative requirements: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), v1.0. This document supplements it, not replaces it. Confirmed requirements prevail. Read both before coding. No repository code was provided for inspection.
 
-**Frontend revision (2026-12-01).** The stakeholder selected React JS for the UI and retained Django and SQLite. React components now render all application screens, including forms and FullCalendar. Django still handles page URLs, validation and transactional updates. The local bundle supports offline runtime. This revision supersedes the template and vanilla JavaScript portions of T1/T2 below.
+**Implementation revision (2026-12-02).** The monorepo places Django and the SQLite migrations in `apps/backend/` and the Vite and React Router application in `apps/web/`. React Router handles navigation, loads page data from Django under `/api/` and submits form data with a CSRF token. Django returns validation errors or the destination for a successful submission. During development, Vite proxies `/api/` to Django on loopback. For the demo, Django serves the generated HTML shell and assets from `apps/web/dist/`. The repository-root `data/` directory remains the default SQLite location. This revision supersedes the frontend architecture, repository layout and HTTP response format proposed below. The domain rules and URL paths used by the operator still apply.
 
 ## 1. Decisions and implementation gates
 

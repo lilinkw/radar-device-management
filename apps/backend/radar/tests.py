@@ -1,4 +1,6 @@
 from datetime import timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
@@ -122,13 +124,13 @@ class InventoryTests(TestCase):
         installed = self.block("Đã lắp", slot=self.slots[0])
         stored = self.block("Dự phòng")
         def listed(**filters):
-            response = self.client.get("/blocks/", filters)
-            return [b["id"] for b in response.context["payload"]["props"]["rows"]]
+            response = self.client.get("/api/blocks/", filters)
+            return [b["id"] for b in response.json()["props"]["rows"]]
 
         self.assertEqual(listed(), [stored.pk])
         self.assertEqual(listed(location="installed", q=installed.pk), [installed.pk])
         self.assertEqual(listed(location="all", status=self.broken.pk), [])
-        url = f"/blocks/{stored.pk}/delete/"
+        url = f"/api/blocks/{stored.pk}/delete/"
         self.assertEqual(self.client.get(url).status_code, 200)
         self.assertEqual(Client(enforce_csrf_checks=True).post(url).status_code, 403)
         self.assertTrue(Block.objects.filter(pk=stored.pk).exists())
@@ -144,20 +146,20 @@ class InventoryTests(TestCase):
         event = s.write_maintenance("Minh", start, end, "DONE", "", "", ids)
         s.write_maintenance("Minh", start, end, "CANCELLED", "", "", ids, event.pk)
         for lo, hi, count in [(start, end, 1), (end, end+timedelta(days=1), 0)]:
-            data = self.client.get("/maintenance/events/", {"start": lo.isoformat(), "end": hi.isoformat()}).json()
+            data = self.client.get("/api/maintenance/events/", {"start": lo.isoformat(), "end": hi.isoformat()}).json()
             self.assertEqual(len(data), count)
-        self.assertEqual(self.client.get(f"/maintenance/{event.pk}/").context["payload"]["props"]["status"], "Đã hủy")
+        self.assertEqual(self.client.get(f"/api/maintenance/{event.pk}/").json()["props"]["status"], "Đã hủy")
         with self.assertRaises(ValidationError):
             s.delete_tower(self.tower.pk)
         self.assertEqual(self.cab.slots.count(), 4)
 
-    def test_render_pages(self):
+    def test_read_page_data(self):
         block = self.block("Đã lắp", slot=self.slots[0])
         self.block("Dự phòng")
         for url in ["/", "/blocks/", "/towers/", "/statuses/", "/maintenance/", "/maintenance/new/",
                     f"/cabinets/{self.cab.pk}/", f"/slots/{self.slots[0]}/replace/",
                     f"/blocks/{block.pk}/edit/", f"/towers/{self.tower.pk}/"]:
-            self.assertEqual(self.client.get(url).status_code, 200)
+            self.assertEqual(self.client.get("/api" + url).status_code, 200)
 
 
 class SeedTests(TestCase):
@@ -169,9 +171,9 @@ class SeedTests(TestCase):
 
 class OperatorWorkflowTests(TestCase):
     def post(self, path, **fields):
-        response = self.client.post(path, fields)
-        self.assertEqual(response.status_code, 302, response.content[:2000])
-        return response.url
+        response = self.client.post("/api" + path, fields)
+        self.assertEqual(response.status_code, 200, response.content[:2000])
+        return response.json()["redirectTo"]
 
     def test_demo_through_forms(self):
         working = Status.objects.get(classification="WORKING")
@@ -185,15 +187,37 @@ class OperatorWorkflowTests(TestCase):
         incoming = Block.objects.get(name="Dự phòng")
         replace = f"/slots/{first.pk}/replace/"
         self.post(replace, expected=old.pk, block=incoming.pk)
-        self.assertEqual(self.client.post(replace, {"expected":old.pk,"block":incoming.pk}).status_code, 200)
+        self.assertEqual(self.client.post("/api" + replace, {"expected": old.pk, "block": incoming.pk}).status_code, 422)
         self.post(f"/slots/{first.pk}/transfer/", expected=incoming.pk, destination=second.pk)
-        slots = self.client.get(cabinet).context["payload"]["props"]["rows"]
+        slots = self.client.get("/api" + cabinet).json()["props"]["rows"]
         self.assertEqual(slots[1]["block"]["id"], incoming.pk)
         event = self.post("/maintenance/new/", towers=list(Tower.objects.values_list("pk", flat=True)),
                           owner_name="Minh", start_time="2026-11-30T08:00", end_time="2026-12-01T09:00",
                           status="SCHEDULED")
         self.post(event + "status/", status="DONE")
-        self.assertEqual(self.client.get(event).context["payload"]["props"]["status"], "Hoàn thành")
+        self.assertEqual(self.client.get("/api" + event).json()["props"]["status"], "Hoàn thành")
         self.assertEqual(Block.objects.count(), 2)
         self.assertEqual(Block.objects.get(pk=incoming.pk).slot, second)
         self.assertEqual(Block.objects.get(pk=old.pk).slot, None)
+
+
+class WebIntegrationTests(TestCase):
+    def test_deep_link_serves_build_without_masking_api_or_static_errors(self):
+        with TemporaryDirectory() as temp, self.settings(WEB_DIST=Path(temp)):
+            Path(temp, "index.html").write_text('<div id="root"></div>', encoding="utf-8")
+            response = self.client.get("/towers/1/cabinets/new/")
+            self.assertEqual(response["Content-Type"], "text/html; charset=utf-8")
+            self.assertEqual(b"".join(response.streaming_content), b'<div id="root"></div>')
+            response.close()
+            for path in ("/api/towers/1/cabinets/new/", "/api/unknown/", "/static/web/missing.js"):
+                self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_form_api_issues_csrf_token_and_returns_validation_errors(self):
+        client = Client(enforce_csrf_checks=True)
+        path = "/api/blocks/new/"
+        token = client.get(path).json()["csrf"]
+        response = client.post(path, {"csrfmiddlewaretoken": token, "name": "Thử"}, HTTP_ORIGIN="http://testserver")
+        self.assertEqual(response.status_code, 422)
+        fields = {field["name"]: field for field in response.json()["props"]["fields"]}
+        self.assertEqual(fields["name"]["value"], "Thử")
+        self.assertTrue(fields["status"]["errors"])

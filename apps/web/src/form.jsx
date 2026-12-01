@@ -1,4 +1,5 @@
 import React from "react";
+import {Form, Link, useNavigation} from "react-router";
 import {Back, Header} from "./shared";
 
 function Errors({items}) {
@@ -21,11 +22,12 @@ function Field({field}) {
 }
 
 export function Editor({title, note, csrf, fields, errors, back}) {
+  const saving = useNavigation().state !== "idle";
   return <><Back href={back}>Quay lại</Back><Header title={title}/>
-    <form method="post" className="panel">
+    <Form method="post" className="panel">
       <input type="hidden" name="csrfmiddlewaretoken" value={csrf}/>
       {note && <p>{note}</p>}<Errors items={errors}/>
       {fields.map(field => <Field key={field.name} field={field}/>)}
-      <div className="tools"><button type="submit">Xác nhận</button><a href={back}>Hủy</a></div>
-    </form></>;
+      <div className="tools"><button type="submit" disabled={saving}>{saving ? "Đang lưu…" : "Xác nhận"}</button><Link to={back}>Hủy</Link></div>
+    </Form></>;
 }

@@ -1,15 +1,18 @@
 from django import forms
 from django.contrib import messages
 from django.middleware.csrf import get_token
-from django.shortcuts import render
+from django.http import JsonResponse
+from django.utils.cache import add_never_cache_headers
 
 
-def page(request, screen, **props):
+def page(request, screen, *, http_status=200, **props):
     payload = {"screen": screen, "props": props,
                "messages": [str(message) for message in messages.get_messages(request)]}
     if screen == "form":
         payload["csrf"] = get_token(request)
-    return render(request, "app.html", {"payload": payload})
+    response = JsonResponse(payload, status=http_status)
+    add_never_cache_headers(response)
+    return response
 
 
 def status_data(status):

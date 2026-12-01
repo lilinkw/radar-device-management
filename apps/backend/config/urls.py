@@ -1,7 +1,7 @@
-from django.urls import path
+from django.urls import include, path, re_path
 from radar import views
 
-urlpatterns = [
+api_patterns = [
     path("", views.dashboard),
     path("blocks/", views.inventory),
     path("blocks/new/", views.block_edit),
@@ -23,8 +23,14 @@ urlpatterns = [
     path("maintenance/<int:pk>/edit/", views.event_edit),
 ]
 for kind in ("blocks", "cabinets", "statuses", "towers"):
-    urlpatterns.append(path(f"{kind}/<int:pk>/delete/", views.deletion, {"kind": kind}))
+    api_patterns.append(path(f"{kind}/<int:pk>/delete/", views.deletion, {"kind": kind}))
 for action in ("edit", "resize", "transfer"):
-    urlpatterns.append(path(f"cabinets/<int:pk>/{action}/", views.cabinet_edit, {"action": action}))
+    api_patterns.append(path(f"cabinets/<int:pk>/{action}/", views.cabinet_edit, {"action": action}))
 for action in ("create-block", "install", "remove", "replace", "transfer"):
-    urlpatterns.append(path(f"slots/<int:pk>/{action}/", views.slot_action, {"action": action}))
+    api_patterns.append(path(f"slots/<int:pk>/{action}/", views.slot_action, {"action": action}))
+
+urlpatterns = [
+    path("api/", include(api_patterns)),
+    path("maintenance/events/", views.feed),
+    re_path(r"^(?!(?:api|static)(?:/|$)).*$", views.web_app),
+]

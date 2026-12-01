@@ -1,15 +1,16 @@
 import React from "react";
+import {Link} from "react-router";
 
 export function Header({title, children}) {
   return <header><h1>{title}</h1>{children}</header>;
 }
 
 export function Add({href = "new/", children}) {
-  return <a className="button" href={href}>{children}</a>;
+  return <Link className="button" to={href}>{children}</Link>;
 }
 
 export function Back({href, children}) {
-  return <a className="back" href={href}>← {children}</a>;
+  return <Link className="back" to={href}>← {children}</Link>;
 }
 
 export function Status({status}) {

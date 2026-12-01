@@ -8,9 +8,9 @@ Use Python 3.14 with SQLite and a browser configured for Vietnam time. From the 
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python manage.py migrate
-.venv/bin/python manage.py seed_demo
+.venv/bin/pip install -r apps/backend/requirements.txt
+.venv/bin/python apps/backend/manage.py migrate
+.venv/bin/python apps/backend/manage.py seed_demo
 ./scripts/start.sh
 ```
 
@@ -20,25 +20,44 @@ The database lives at `data/radar.sqlite3`. Set `RADAR_DATA_DIR` to use a differ
 
 ## Disconnected installation
 
-On a connected machine with matching OS and Python, run `.venv/bin/pip download -r requirements.txt -d wheelhouse`. Copy the project and wheelhouse to the demo machine, create the virtual environment and install with `.venv/bin/pip install --no-index --find-links wheelhouse -r requirements.txt`. Continue with migration and launch. Runtime uses local Bootstrap 5.3.8 CSS, FullCalendar 6.1.19, Vietnamese locale and system fonts. Their licenses are under `static/vendor/`.
+On a connected machine with matching OS and Python, run `.venv/bin/pip download -r apps/backend/requirements.txt -d wheelhouse`. Copy the project and wheelhouse to the demo machine, create the virtual environment and install with `.venv/bin/pip install --no-index --find-links wheelhouse -r apps/backend/requirements.txt`. Continue with migration and launch. Runtime uses local Bootstrap 5.3.8 CSS, FullCalendar 6.1.19, Vietnamese locale and system fonts. Licenses are under `apps/web/vendor/` and in the Vite build.
 
-## React frontend
+## Monorepo development
 
-Django serves a single HTML shell and the bundled React UI at the existing URLs. Views supply JSON page data. React renders navigation, inventory tables, the calendar and forms. Forms post to Django with a CSRF token and display Django validation errors. SQLite writes run through the existing transactional services.
+| Directory | Responsibility |
+| --- | --- |
+| `apps/backend/` | Django page-data API, form validation, domain services and SQLite migrations |
+| `apps/web/` | Vite and React Router app, including the maintenance calendar |
+| `scripts/` | Launcher and backup script |
+| `data/` | Local SQLite data |
 
-The ready-to-run bundle is included at `static/radar-ui.js`. To change the UI, edit the JSX in `frontend/`, then run the following with Node.js 24 and npm. Include the rebuilt bundle with your changes. Running the app offline requires only Python, its dependencies and the supplied static files.
+Install the Python environment and run migrations as shown above. Start Django in one terminal and Vite in another. Use Node.js 24 and npm from the repository root.
+
+```sh
+.venv/bin/python apps/backend/manage.py runserver 127.0.0.1:8000 --noreload
+```
 
 ```sh
 npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5173 for Vite with hot reload. Vite proxies `/api/` requests to Django so the browser sees a single origin. If Django is running on a different port, set `RADAR_BACKEND_URL` when starting Vite.
+
+React Router handles browser navigation, loads JSON from Django and submits forms with Django’s CSRF token. Django validates each write and runs it through the existing transactional services.
+
+```sh
 npm run build
 ```
+
+Vite writes the offline build to `apps/web/dist/`. Django serves its HTML shell for app URLs, including direct links, and serves its built assets under `/static/web/` with the launcher. Include the regenerated build when updating the frontend. The supplied build runs with Python and its installed dependencies on the demo machine. Runtime assets and their licenses are included in the repository.
 
 ## Verify
 
 ```sh
-.venv/bin/python manage.py check
-.venv/bin/python manage.py makemigrations --check --dry-run
-.venv/bin/python manage.py test
+.venv/bin/python apps/backend/manage.py check
+.venv/bin/python apps/backend/manage.py makemigrations --check --dry-run
+.venv/bin/python apps/backend/manage.py test apps/backend
 ```
 
 ## Requirements and decisions

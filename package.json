@@ -1,17 +1,11 @@
 {
-  "name": "radar-inventory-ui",
+  "name": "radar-management",
   "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
   "scripts": {
-    "build": "esbuild frontend/main.jsx --bundle --minify --legal-comments=eof --outfile=static/radar-ui.js"
-  },
-  "dependencies": {
-    "@fullcalendar/core": "6.1.19",
-    "@fullcalendar/daygrid": "6.1.19",
-    "@fullcalendar/react": "6.1.19",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  },
-  "devDependencies": {
-    "esbuild": "0.28.2"
+    "dev": "npm run dev --workspace @radar/web --",
+    "build": "npm run build --workspace @radar/web --"
   }
 }
