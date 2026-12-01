@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý thiết bị radar</title>
+  <link rel="stylesheet" href="/static/vendor/bootstrap.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div id="root"></div>
+  <noscript>Vui lòng bật JavaScript để sử dụng ứng dụng.</noscript>
+  {{ payload|json_script:"radar-data" }}
+  <script defer src="/static/radar-ui.js"></script>
+</body>
+</html>

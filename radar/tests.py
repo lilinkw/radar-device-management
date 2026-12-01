@@ -121,9 +121,13 @@ class InventoryTests(TestCase):
     def test_filters_csrf_and_method(self):
         installed = self.block("Đã lắp", slot=self.slots[0])
         stored = self.block("Dự phòng")
-        self.assertNotContains(self.client.get("/blocks/"), installed.name)
-        self.assertContains(self.client.get("/blocks/", {"location": "installed", "q": installed.pk}), installed.name)
-        self.assertNotContains(self.client.get("/blocks/", {"location": "all", "status": self.broken.pk}), stored.name)
+        def listed(**filters):
+            response = self.client.get("/blocks/", filters)
+            return [b["id"] for b in response.context["payload"]["props"]["rows"]]
+
+        self.assertEqual(listed(), [stored.pk])
+        self.assertEqual(listed(location="installed", q=installed.pk), [installed.pk])
+        self.assertEqual(listed(location="all", status=self.broken.pk), [])
         url = f"/blocks/{stored.pk}/delete/"
         self.assertEqual(self.client.get(url).status_code, 200)
         self.assertEqual(Client(enforce_csrf_checks=True).post(url).status_code, 403)
@@ -142,7 +146,7 @@ class InventoryTests(TestCase):
         for lo, hi, count in [(start, end, 1), (end, end+timedelta(days=1), 0)]:
             data = self.client.get("/maintenance/events/", {"start": lo.isoformat(), "end": hi.isoformat()}).json()
             self.assertEqual(len(data), count)
-        self.assertContains(self.client.get(f"/maintenance/{event.pk}/"), "Đã hủy")
+        self.assertEqual(self.client.get(f"/maintenance/{event.pk}/").context["payload"]["props"]["status"], "Đã hủy")
         with self.assertRaises(ValidationError):
             s.delete_tower(self.tower.pk)
         self.assertEqual(self.cab.slots.count(), 4)
@@ -183,12 +187,13 @@ class OperatorWorkflowTests(TestCase):
         self.post(replace, expected=old.pk, block=incoming.pk)
         self.assertEqual(self.client.post(replace, {"expected":old.pk,"block":incoming.pk}).status_code, 200)
         self.post(f"/slots/{first.pk}/transfer/", expected=incoming.pk, destination=second.pk)
-        self.assertContains(self.client.get(cabinet), incoming.name)
+        slots = self.client.get(cabinet).context["payload"]["props"]["rows"]
+        self.assertEqual(slots[1]["block"]["id"], incoming.pk)
         event = self.post("/maintenance/new/", towers=list(Tower.objects.values_list("pk", flat=True)),
                           owner_name="Minh", start_time="2026-11-30T08:00", end_time="2026-12-01T09:00",
                           status="SCHEDULED")
         self.post(event + "status/", status="DONE")
-        self.assertContains(self.client.get(event), "Hoàn thành")
+        self.assertEqual(self.client.get(event).context["payload"]["props"]["status"], "Hoàn thành")
         self.assertEqual(Block.objects.count(), 2)
         self.assertEqual(Block.objects.get(pk=incoming.pk).slot, second)
         self.assertEqual(Block.objects.get(pk=old.pk).slot, None)

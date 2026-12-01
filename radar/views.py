@@ -5,16 +5,13 @@ from django.db import IntegrityError, OperationalError
 from django.db.models import Count, Q
 from django.forms.models import model_to_dict
 from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_GET, require_http_methods
 from . import forms as ui, services as svc
 from .models import Block, Cabinet, Maintenance, Slot, Status, Tower
-
-
-def page(request, template, **context):
-    return render(request, template + ".html", context)
+from .presentation import block_data, form_fields, page, status_data
 
 
 @require_GET
@@ -23,7 +20,7 @@ def dashboard(request):
                                      broken=Count("pk", filter=Q(status__classification="BROKEN")),
                                      other=Count("pk", filter=Q(status__classification="OTHER")))
     return page(request, "dashboard", towers=Tower.objects.filter(archived_at=None).count(), counts=counts,
-                statuses=Status.objects.annotate(total=Count("block")).order_by("id"))
+                statuses=status_rows())
 
 
 @require_GET
@@ -41,13 +38,16 @@ def inventory(request):
     status = request.GET.get("status", "")
     if status.isascii() and status.isdigit() and len(status) <= 18:
         rows = rows.filter(status_id=int(status))
-    return page(request, "inventory", rows=rows, location=location, q=query, status=status,
-                statuses=Status.objects.all())
+    items = [dict(block_data(b), location=str(b.slot) if b.slot_id else None,
+                  cabinetId=b.slot.cabinet_id if b.slot_id else None) for b in rows]
+    return page(request, "inventory", rows=items, location=location, q=query, status=status,
+                statuses=list(Status.objects.values("id", "name")))
 
 
 @require_GET
 def towers(request):
-    return page(request, "towers", rows=Tower.objects.filter(archived_at=None).annotate(total=Count("cabinets")))
+    return page(request, "towers", rows=list(Tower.objects.filter(archived_at=None).annotate(
+        total=Count("cabinets")).order_by("id").values("id", "name", "total")))
 
 
 @require_GET
@@ -56,19 +56,27 @@ def tower(request, pk):
     counts = {key.lower(): Count("slots__block", filter=Q(slots__block__status__classification=key))
               for key in ("WORKING", "BROKEN", "OTHER")}
     rows = row.cabinets.annotate(capacity=Count("slots"), empty=Count("slots", filter=Q(slots__block=None)), **counts)
-    return page(request, "tower", row=row, rows=rows.order_by("display_order"))
+    return page(request, "tower", name=row.name, rows=list(rows.order_by("display_order").values(
+        "id", "name", "display_order", "capacity", "working", "broken", "other", "empty")))
 
 
 @require_GET
 def cabinet(request, pk):
     row = get_object_or_404(Cabinet.objects.select_related("tower"), pk=pk)
-    return page(request, "cabinet", row=row, rows=row.slots.select_related("block__status"),
+    return page(request, "cabinet", name=row.name, towerId=row.tower_id, towerName=row.tower.name,
+                rows=[{"id": slot.pk, "position": slot.position,
+                       "block": block_data(slot.block) if hasattr(slot, "block") else None}
+                      for slot in row.slots.select_related("block__status")],
                 spare=Block.objects.filter(slot=None, status__classification="WORKING").exists())
+
+
+def status_rows():
+    return [dict(status_data(s), total=s.total) for s in Status.objects.annotate(total=Count("block")).order_by("id")]
 
 
 @require_GET
 def statuses(request):
-    return page(request, "statuses", rows=Status.objects.annotate(total=Count("block")).order_by("id"))
+    return page(request, "statuses", rows=status_rows())
 
 
 def editor(request, title, form_type, submit, back, initial=None, note=""):
@@ -89,7 +97,7 @@ def editor(request, title, form_type, submit, back, initial=None, note=""):
             if "locked" not in str(exc).lower():
                 raise
             form.add_error(None, "Cơ sở dữ liệu đang bận. Vui lòng thử lại.")
-    return page(request, "form", form=form, title=title, back=back, note=note)
+    return page(request, "form", fields=form_fields(form), errors=list(form.non_field_errors()), title=title, back=back, note=note)
 
 
 @require_http_methods(["GET", "POST"])
@@ -200,7 +208,11 @@ def maintenance(request):
 
 @require_GET
 def event(request, pk):
-    return page(request, "event", row=get_object_or_404(Maintenance, pk=pk))
+    row = get_object_or_404(Maintenance, pk=pk)
+    return page(request, "event", owner=row.owner_name, status=row.get_status_display(),
+                start=timezone.localtime(row.start_time).strftime("%d/%m/%Y %H:%M"),
+                end=timezone.localtime(row.end_time).strftime("%d/%m/%Y %H:%M"),
+                towers=list(row.towers.values_list("name", flat=True)), description=row.description, result=row.result)
 
 
 @require_http_methods(["GET", "POST"])

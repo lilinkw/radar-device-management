@@ -5,6 +5,8 @@
 Date: 2026-12-01 | Version: 0.1 | Status: proposed technical baseline; not implemented.
 Authoritative requirements: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), v1.0. This document supplements it, not replaces it. Confirmed requirements prevail. Read both before coding. No repository code was provided for inspection.
 
+**Frontend revision (2026-12-01).** The stakeholder selected React JS for the UI and retained Django and SQLite. React components now render all application screens, including forms and FullCalendar. Django still handles page URLs, validation and transactional updates. The local bundle supports offline runtime. This revision supersedes the template and vanilla JavaScript portions of T1/T2 below.
+
 ## 1. Decisions and implementation gates
 
 | ID | Recommendation | State |
