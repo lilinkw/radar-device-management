@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Quản lý thiết bị radar{% endblock %}</title>
+<link rel="stylesheet" href="/static/vendor/bootstrap.css"><link rel="stylesheet" href="/static/app.css"></head>
+<body><aside><div class="identity"><span aria-hidden="true" class="radar">◉</span> Thiết bị radar</div>
+<nav aria-label="Điều hướng chính">
+<a href="/">Tổng quan</a><a href="/blocks/">Quản lý khối</a><a href="/towers/">Quản lý đài radar</a><a href="/maintenance/">Quản lý bảo trì</a><a href="/statuses/">Quản lý trạng thái</a>
+</nav></aside><main>{% for message in messages %}<p role="status" class="alert alert-success">{{ message }}</p>{% endfor %}{% block content %}{% endblock %}</main><script src="/static/nav.js"></script></body></html>

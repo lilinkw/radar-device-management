@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}
+<a class="back" href="{{ back }}">← Quay lại</a><header><h1>{{ title }}</h1></header>
+<form class="panel" method="post">{% csrf_token %}{% if note %}<p>{{ note }}</p>{% endif %}{{ form.as_p }}
+<div class="tools"><button type="submit">Xác nhận</button><a href="{{ back }}">Hủy</a></div></form>{% endblock %}

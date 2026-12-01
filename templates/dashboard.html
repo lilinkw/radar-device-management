@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}
+<header><h1>Tổng quan</h1></header><div class="cards"><article>Đài radar<strong>{{ towers }}</strong></article><article>Tổng số khối<strong>{{ counts.total }}</strong></article><article>Hoạt động<strong>{{ counts.working }}</strong></article><article>Hỏng<strong>{{ counts.broken }}</strong></article><article>Khác<strong>{{ counts.other }}</strong></article></div>
+<h2>Phân bố theo trạng thái</h2><table><thead><tr><th>Trạng thái khối</th><th>Phân loại</th><th>Số khối</th></tr></thead><tbody>{% for s in statuses %}<tr><td>{% include "status.html" %}</td><td>{{ s.get_classification_display }}</td><td>{{ s.total }}</td></tr>{% endfor %}</tbody></table>{% endblock %}
