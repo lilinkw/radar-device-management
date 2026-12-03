@@ -31,18 +31,16 @@ On a connected machine with matching OS and Python, run `.venv/bin/pip download 
 | `scripts/` | Launcher and backup script |
 | `data/` | Local SQLite data |
 
-Install the Python environment and run migrations as shown above. Start Django in one terminal and Vite in another. Use Node.js 24 and npm from the repository root.
-
-```sh
-.venv/bin/python apps/backend/manage.py runserver 127.0.0.1:8000 --noreload
-```
+Install the Python environment and run migrations as shown above. Use Node.js 24 and run these commands from the repository root.
 
 ```sh
 npm ci
-npm run dev
+pnpm dev:all
 ```
 
-Open http://127.0.0.1:5173 for Vite with hot reload. Vite proxies `/api/` requests to Django so the browser sees a single origin. If Django is running on a different port, set `RADAR_BACKEND_URL` when starting Vite.
+`npm run dev:all` also works. Press Ctrl+C to stop both servers.
+
+Open http://127.0.0.1:5173 for Vite with hot reload. Vite proxies `/api/` requests to Django on `127.0.0.1:8000` so the browser sees a single origin. To run Vite by itself against a separate Django server, use `npm run dev` and set `RADAR_BACKEND_URL` if Django is running on a different port.
 
 React Router handles browser navigation, loads JSON from Django and submits forms with Django’s CSRF token. Django validates each write and runs it through the existing transactional services.
 
