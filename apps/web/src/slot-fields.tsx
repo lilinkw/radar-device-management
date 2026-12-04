@@ -1,6 +1,6 @@
 import {useRef, useState} from "react";
 import type {Block, Field, SlotLocation} from "./api";
-import {ChevronDown} from "lucide-react";
+import {Box, ChevronDown} from "lucide-react";
 import {Button} from "./components/ui/button";
 import {OperationDialog} from "./components/ui/dialog";
 import {Status} from "./shared";
@@ -46,7 +46,7 @@ export function SpareField({field, spares, outgoing, position, onSelect}: {
       <span id="block-picker-value">{candidate ? `${candidate.name} · #${candidate.id}` : selected ? `Khối #${selected} không còn đủ điều kiện` : "Chọn khối"}</span>
       <ChevronDown size={14} aria-hidden="true"/>
     </Button>
-    {open && <OperationDialog destructive={false} title="Chọn khối hoạt động trong kho" description="" saving={false} close={close}>
+    {open && <OperationDialog icon={Box} destructive={false} title="Chọn khối hoạt động trong kho" description="" saving={false} close={close}>
       <div className="picker-body">
         <div className="field"><label htmlFor="spare-query">Tìm khối theo mã hoặc tên</label>
           <input id="spare-query" type="search" value={query} onChange={event => setQuery(event.target.value)}/></div>

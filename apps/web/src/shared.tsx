@@ -1,7 +1,8 @@
 import {createContext, useContext, type ComponentProps, type ReactNode} from "react";
-import {ArrowLeft} from "lucide-react";
+import {ArrowLeft, type LucideIcon} from "lucide-react";
 import {Link, useLocation, useResolvedPath} from "react-router";
 import type {Status as StatusData} from "./api";
+import {IconLabel} from "./components/ui/icon-label";
 import {Button} from "./components/ui/button";
 
 export const PageMessages = createContext<string[]>([]);
@@ -11,8 +12,8 @@ export function Notices() {
   return messages.map((message, i) => <p key={i} role="status" className="notice">{message}</p>);
 }
 
-export function Header({title, description, children}: {title: string; description?: string; children?: ReactNode}) {
-  return <><header className="page-header"><div><h1 tabIndex={-1}>{title}</h1>
+export function Header({title, icon, description, children}: {title: string; icon: LucideIcon; description?: string; children?: ReactNode}) {
+  return <><header className="page-header"><div><h1 tabIndex={-1}><IconLabel icon={icon} heading>{title}</IconLabel></h1>
     {description && <p>{description}</p>}</div>{children}</header><Notices/></>;
 }
 

@@ -1,4 +1,5 @@
 import {lazy, Suspense, useEffect} from "react";
+import {Box, CalendarDays, LayoutDashboard, RadioTower, Tags} from "lucide-react";
 import {createRoot} from "react-dom/client";
 import {
   createBrowserRouter, isRouteErrorResponse, Link, Outlet,
@@ -15,11 +16,11 @@ import {PageMessages} from "./shared";
 import "./app.css";
 
 const navigation = [
-  ["", "Tổng quan"],
-  ["blocks", "Quản lý khối"],
-  ["towers", "Quản lý đài radar"],
-  ["maintenance", "Quản lý bảo trì"],
-  ["statuses", "Quản lý trạng thái"],
+  ["", "Tổng quan", LayoutDashboard],
+  ["blocks", "Quản lý khối", Box],
+  ["towers", "Quản lý đài radar", RadioTower],
+  ["maintenance", "Quản lý bảo trì", CalendarDays],
+  ["statuses", "Quản lý trạng thái", Tags],
 ] as const;
 
 const Calendar = lazy(async () => ({default: (await import("./calendar")).Maintenance}));
@@ -36,8 +37,10 @@ function Layout() {
     <aside className="sidebar"><div className="identity">
       <div>Quản lý thiết bị<small>và bảo trì đài radar</small></div>
     </div>
-    <nav aria-label="Điều hướng chính">{navigation.map(([slug, text]) =>
-      <Link key={slug} to={slug ? "/" + slug + "/" : "/"} aria-current={active === slug ? "page" : undefined}>{text}</Link>
+    <nav aria-label="Điều hướng chính">{navigation.map(([slug, text, Icon]) =>
+      <Link key={slug} to={slug ? "/" + slug + "/" : "/"} aria-current={active === slug ? "page" : undefined}>
+        <Icon size={20} aria-hidden="true"/>{text}
+      </Link>
     )}</nav>
     </aside><div className="workspace">
       <div className="topbar"><nav aria-label="Đường dẫn">

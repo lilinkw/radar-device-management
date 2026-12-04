@@ -3,7 +3,7 @@ import {useNavigate} from "react-router";
 import FullCalendar from "@fullcalendar/react";
 import dayGrid from "@fullcalendar/daygrid";
 import vi from "@fullcalendar/core/locales/vi";
-import {ChevronLeft, ChevronRight} from "lucide-react";
+import {CalendarDays, ChevronLeft, ChevronRight} from "lucide-react";
 import {Button} from "./components/ui/button";
 import {Add, Header} from "./shared";
 import {maintenanceStates} from "./maintenance";
@@ -17,7 +17,7 @@ export function Maintenance() {
   const initialDate = useRef(visibleMonth);
   const [month, setMonth] = useState(initialDate.current ?? new Date());
   const [failed, setFailed] = useState(false);
-  return <><Header title="Lịch bảo trì" description="Theo dõi lịch theo tháng và mở lịch để xem chi tiết những đài liên quan.">
+  return <><Header icon={CalendarDays} title="Lịch bảo trì" description="Theo dõi lịch theo tháng và mở lịch để xem chi tiết những đài liên quan.">
     <Add href="/maintenance/new/?from=/maintenance/">Tạo lịch bảo trì</Add>
   </Header>
     {failed && <div role="alert" className="errorlist page-actions">

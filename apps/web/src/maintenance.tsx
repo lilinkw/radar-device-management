@@ -1,5 +1,7 @@
+import {CalendarDays} from "lucide-react";
 import {Link, useLocation, useNavigate} from "react-router";
 import type {MaintenanceState, PageProps} from "./api";
+import {IconLabel} from "./components/ui/icon-label";
 import {Button} from "./components/ui/button";
 import {OperationDialog} from "./components/ui/dialog";
 import {FormLink, Notices} from "./shared";
@@ -35,7 +37,7 @@ export function Event({owner, status, statusKey, start, end, towers, description
     </div>
   </div>;
 
-  return from ? <OperationDialog destructive={false} title="Chi tiết lịch bảo trì" description=""
+  return from ? <OperationDialog icon={CalendarDays} destructive={false} title="Chi tiết lịch bảo trì" description=""
     width="detail" close={close} saving={false}>{body}</OperationDialog>
-    : <section className="panel detail-panel"><h1 tabIndex={-1}>Chi tiết lịch bảo trì</h1><Notices/>{body}</section>;
+    : <section className="panel detail-panel"><h1 tabIndex={-1}><IconLabel icon={CalendarDays} heading>Chi tiết lịch bảo trì</IconLabel></h1><Notices/>{body}</section>;
 }

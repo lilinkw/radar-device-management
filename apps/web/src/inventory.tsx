@@ -1,13 +1,15 @@
+import {Box, LayoutDashboard, Tags} from "lucide-react";
 import {useEffect, useRef} from "react";
 import {Form, Link, useSubmit} from "react-router";
 import type {PageProps} from "./api";
+import {IconLabel} from "./components/ui/icon-label";
 import {Button} from "./components/ui/button";
 import {Add, FormLink, Header, Status, Table} from "./shared";
 
 export function Dashboard({towers, counts, statuses}: PageProps["dashboard"]) {
   const metrics = [["Đài radar đang quản lý", towers], ["Tổng số khối", counts.total], ["Hoạt động", counts.working],
     ["Hỏng", counts.broken], ["Khác", counts.other]] as const;
-  return <><Header title="Tổng quan" description="Số liệu kiểm kê của kho chung và tất cả vị trí đã lắp đặt.">
+  return <><Header icon={LayoutDashboard} title="Tổng quan" description="Số liệu kiểm kê của kho chung và tất cả vị trí đã lắp đặt.">
     <Button asChild><Link to="/blocks/">Mở kho khối</Link></Button>
   </Header><div className="cards">{metrics.map(([label, count]) =>
     <article key={label}>{label}<strong>{count}</strong></article>)}</div>
@@ -18,10 +20,10 @@ export function Dashboard({towers, counts, statuses}: PageProps["dashboard"]) {
 }
 
 export function Statuses({rows}: PageProps["statuses"]) {
-  return <><Header title="Quản lý trạng thái" description="Cấu hình nhãn, phân loại và màu hiển thị của khối."><Add>Thêm trạng thái</Add></Header>
+  return <><Header icon={Tags} title="Quản lý trạng thái" description="Cấu hình nhãn, phân loại và màu hiển thị của khối."><Add>Thêm trạng thái</Add></Header>
     <Table headers={["Tên trạng thái", "Phân loại", "Màu hiển thị", "Số khối", "Thao tác"]}
       widths={[24, 17, 18, 8, 33]} rows={rows} empty="Chưa có trạng thái.">
-      {status => <><td>{status.name}</td><td>{status.label}</td>
+      {status => <><td><IconLabel icon={Tags}>{status.name}</IconLabel></td><td>{status.label}</td>
         <td><span className={`status-pill ${status.classification.toLowerCase()}`}>{status.color.toUpperCase()}</span></td>
         <td>{status.total}</td><td><div className="row-actions">
           {status.isDefault && <span className="status-pill other">Mặc định</span>}
@@ -48,7 +50,7 @@ export function Inventory({rows, location, q, status, statuses, hasStorage}: Pag
     void submit(values, {method: "get", action: "/blocks/", replace: true, preventScrollReset: true});
   }
 
-  return <><Header title="Quản lý khối" description="Tra cứu trạng thái và vị trí hiện tại của từng khối thiết bị."><Add>Thêm khối</Add></Header>
+  return <><Header icon={Box} title="Quản lý khối" description="Tra cứu trạng thái và vị trí hiện tại của từng khối thiết bị."><Add>Thêm khối</Add></Header>
     <Form className="inventory-filters" method="get" onSubmit={event => {
       event.preventDefault();
       filter(event.currentTarget, location);
@@ -76,7 +78,7 @@ export function Inventory({rows, location, q, status, statuses, hasStorage}: Pag
     <Table headers={["Mã khối", "Tên khối", "Trạng thái", "Vị trí hiện tại", "Thao tác"]}
       widths={[10, 20, 17, 26, 27]} rows={rows} empty={location === "storage" && !hasStorage ? "Chưa có khối trong kho."
       : q || status ? "Không tìm thấy khối phù hợp." : location === "installed" ? "Chưa có khối đang lắp." : "Chưa có khối."}>
-      {b => <><td>#{b.id}</td><td>{b.name}</td><td><Status status={b.status}/></td>
+      {b => <><td>#{b.id}</td><td><IconLabel icon={Box}>{b.name}</IconLabel></td><td><Status status={b.status}/></td>
         <td>{b.cabinetId ? <Link to={`/cabinets/${b.cabinetId}/`}>{b.location}</Link> : "Trong kho"}</td>
         <td><div className="row-actions"><FormLink to={b.id + "/edit/"}>Chỉnh sửa</FormLink>
           {!b.cabinetId && <FormLink to={b.id + "/delete/"} variant="secondary">Xóa</FormLink>}

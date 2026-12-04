@@ -34,8 +34,13 @@ body { margin: 0; color: var(--foreground); background: var(--background); font:
 small { display: block; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
 .identity small { margin-top: 2px; }
 .sidebar nav { display: grid; gap: 4px; }
-.sidebar nav a { display: flex; align-items: center; height: 40px; text-decoration: none; border-radius: 6px; color: var(--foreground); padding: 0 12px; font-weight: 500; }
+.sidebar nav a { display: flex; align-items: center; gap: 8px; height: 40px; text-decoration: none; border-radius: 6px; color: var(--foreground); padding: 0 12px; font-weight: 500; }
 .sidebar nav a:hover, .sidebar nav a[aria-current] { background: var(--accent); color: #1e40af; }
+.sidebar nav svg { flex: none; color: #475569; }
+.icon-label { display: inline-flex; align-items: center; gap: 8px; }
+.label-icon { display: inline-grid; flex: none; place-items: center; color: #475569; }
+.icon-heading { gap: 12px; }
+.icon-heading .label-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--accent); }
 .workspace { margin-left: 240px; min-width: 0; }
 .topbar { background: var(--card); border-bottom: 1px solid var(--border); height: 60px; display: flex; align-items: center; padding: 0 24px; }
 .topbar nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground); }

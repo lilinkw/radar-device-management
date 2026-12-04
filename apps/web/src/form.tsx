@@ -1,7 +1,9 @@
+import {Box, CalendarDays, RadioTower, Server, Tags} from "lucide-react";
 import {AlertDialog} from "radix-ui";
 import {useState} from "react";
 import {Form, Link, useLocation, useNavigate, useNavigation} from "react-router";
 import type {Field as FieldData, FormProps} from "./api";
+import {IconLabel} from "./components/ui/icon-label";
 import {Button} from "./components/ui/button";
 import {OperationDialog} from "./components/ui/dialog";
 import {DestinationField, SlotSummary, SpareField} from "./slot-fields";
@@ -38,6 +40,8 @@ function Field({field}: {field: FieldData}) {
     <Errors items={errors} id={errorId}/>
   </div>;
 }
+
+const editorIcons = {blocks: Box, slots: Box, towers: RadioTower, cabinets: Server, maintenance: CalendarDays, statuses: Tags};
 
 const slotCopy: Record<string, [string, string]> = {
   "create-block": ["Thêm khối mới", "Thêm khối tại vị trí"],
@@ -88,6 +92,7 @@ export function Editor({title, note, csrf, fields, errors, back, context, from, 
   const returnTo = calendarParent && back !== "/maintenance/" ? back + "?from=/maintenance/" : from ?? back;
   const confirmation = context?.confirmation ?? false;
   const noSpare = context?.spares?.length === 0;
+  const icon = noSpare ? undefined : editorIcons[area as keyof typeof editorIcons];
   const noCandidates = noSpare || context?.destinations?.length === 0;
   const unavailable = context?.blocked || context?.refreshRequired || noCandidates;
   const slot = context?.slot;
@@ -210,9 +215,9 @@ export function Editor({title, note, csrf, fields, errors, back, context, from, 
     </div>
   </Form>;
 
-  return from ? <OperationDialog destructive={confirmation} title={heading} description={description} saving={saving} close={close}
+  return from ? <OperationDialog icon={icon} destructive={confirmation} title={heading} description={description} saving={saving} close={close}
     width={completing ? "detail" : maintenance ? "wide" : "form"}>{body}</OperationDialog>
     : <section className={`panel detail-panel ${maintenance && !completing ? "wide" : ""}`}>
-      <h1 tabIndex={-1}>{heading}</h1><Notices/>{description && <p className="muted">{description}</p>}{body}
+      <h1 tabIndex={-1}>{icon ? <IconLabel icon={icon} heading>{heading}</IconLabel> : heading}</h1><Notices/>{description && <p className="muted">{description}</p>}{body}
     </section>;
 }
