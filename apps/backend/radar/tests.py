@@ -321,6 +321,7 @@ class WebIntegrationTests(TestCase):
         path = "/api" + created.json()["redirectTo"]
         form = self.client.get(path + "edit/?mode=complete").json()["props"]
         self.assertEqual(form["context"]["lockedState"], "DONE")
+        self.assertEqual(self.client.post(path + "edit/", dict(fields, owner_name="Minh An")).status_code, 200)
         response = self.client.post(path + "edit/?mode=complete", dict(fields, status="DONE", result="Đã kiểm tra"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.get(path).json()["props"]["statusKey"], "DONE")
@@ -329,6 +330,7 @@ class WebIntegrationTests(TestCase):
         props = self.client.get(path).json()["props"]
         self.assertEqual((props["statusKey"], props["result"]), ("CANCELLED", "Đã kiểm tra"))
         self.assertCountEqual(props["towers"], ["Đài A", "Đài B"])
+        self.assertEqual(props["owner"], "Minh An")
         self.assertEqual(Maintenance.objects.count(), 1)
         self.assertEqual(list(Block.objects.values_list("pk", "slot_id", "status_id")), [(block.pk, None, working.pk)])
 

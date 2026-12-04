@@ -11,7 +11,7 @@ Reviewed the [development plan](docs/DEVELOPMENT_PLAN.md) in P00–P14 order on 
 | P03–P06 | Implemented | Additive form context, field-level validation, numbered cabinet positions, counts and route-backed dialogs. The tests cover eligible IDs, name conflicts, protected deletion and unchanged wire fields. |
 | P07–P10 | Implemented | Searchable working spares, removal confirmation, safe resize, cabinet transfer, replacement comparison, cascading destination IDs, default status protection and stale-form reload/reconfirmation. Two independent SQLite writers competed for one slot. One won, the other block stayed in storage, and the busy response preserved data. |
 | P11–P12 | Implemented | Dashboard inventory/calendar links and live server counts. Multi-tower maintenance, calendar status labels, rescheduling, completion with result, retrospective entry and cancellation. An exclusive midnight end appeared only on the preceding days. |
-| P13 | Local checks passed | Bootstrap removed. Offline Chromium exercised keyboard focus, dialog trapping, Escape, and desktop widths 1440, 1366, 1280 and 1920 px. Captured cabinet, replacement, inventory, dashboard, statuses and calendar screenshots. The Figma Starter rate limit blocked a fresh side-by-side comparison. |
+| P13 | Local checks passed | Bootstrap removed. Offline Chromium exercised keyboard focus, dialog trapping, Escape, and desktop widths 1440, 1366, 1280 and 1920 px. Captured cabinet, replacement, inventory, dashboard, statuses and calendar screenshots. The follow-up compared the nine main screen references and the available dialog renders, then updated the frontend. The Figma Starter limit blocked full renders for some dialog variants; their layout and copy were checked against the Figma layer metadata. |
 | P14 | Local checks passed | Clean offline npm install, typecheck and byte-for-byte rebuild. The bundled app opened all five sections in Chromium with external requests blocked and recorded zero non-loopback requests. Launcher restart and backup restored the same inventory location and maintenance result. Target-machine rehearsal and stakeholder sign-off remain open. |
 
 ### Reproduce the local checks
@@ -29,7 +29,7 @@ Local acceptance used macOS 26.6.2, Python 3.14.7, Node.js 24.18.0 and Chromium 
 - [ ] **D1 · Stakeholder** — Confirm that replacement preserves both block records without history.
 - [ ] **D2/D3 · Stakeholder** — Confirm the treatment of historical and active maintenance links. The application rejects deletion of every linked tower. Archival needs an approved policy.
 - [ ] **Target machine · Demo operator** — Record OS, Python, browser, Vietnam timezone and whether disconnected installation is required. If it is, prepare a matching wheelhouse and verify installation with the index disabled.
-- [ ] **Visual review · Reviewer** — Compare the remaining Figma screens when access is available.
+- [ ] **Visual review · Reviewer** — Check the remaining dialog variants against full Figma renders and confirm the target-machine typography.
 - [ ] **Walkthrough · Stakeholder and demo operator** — Run the project-context demo and FLW-01/02/03 on the target machine. Record the release revision and sign-off. [Project context](docs/PROJECT_CONTEXT.md)
 
 P1 remains after P0 sign-off. See the [deferred backlog](docs/DEVELOPMENT_PLAN.md#8-risks-and-decisions).

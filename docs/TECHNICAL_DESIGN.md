@@ -84,7 +84,7 @@ Page payload: `{"screen":"inventory","props":{...},"messages":[]}`. Form payload
 
 Forms may provide optional `props.context` on GET and 422. Slot forms include `slot` (position, tower/cabinet IDs and names, current block or null), `spares` (eligible blocks with statuses) or `destinations` (eligible slot locations). Confirmation forms can include `confirmation`, `blocked`, `reason` and `impact` (cabinet, slot and block counts). Resize/move forms expose `capacity` and `occupied`. Status forms expose `defaultStatus`. On conflicts, `refreshRequired` indicates that the operator must review fresh data before confirming. Existing field names, values and response statuses still apply. Inventory also exposes `hasStorage` for its empty state, and tower details expose `linked` for the maintenance restriction.
 
-Maintenance event details add `statusKey`, and the feed adds `statusKey` and `statusLabel` alongside its original fields. The edit and status paths accept optional `?mode=complete` and `?mode=cancel`, respectively. Complete uses the full edit form and stores DONE. Cancel uses a confirmation form and stores CANCELLED.
+Maintenance event details add `statusKey`, and the feed adds `statusKey` and `statusLabel` alongside its original fields. The edit and status paths accept optional `?mode=complete` and `?mode=cancel`, respectively. Complete accepts `result` and stores DONE without changing the saved schedule or associated towers. The regular edit path still accepts the full form, including DONE. Cancel uses a confirmation form and stores CANCELLED.
 
 Payload naming is mixed: for example `isDefault`, `cabinetId`, `towerId`, `towerName`, and `display_order`. Inventory location is a formatted string or null, not the nested location DTO proposed in section 7. Maintenance details contain formatted local date strings, display status text and tower names; the calendar feed contains ISO timestamps. Keep this contract when working on the current app, or migrate backend, frontend and tests together.
 
@@ -454,6 +454,8 @@ Vite builds to `apps/web/dist/` with base `/static/web/`; Django's `WEB_DIST` an
 Runtime assets are local: built Vite JS/CSS, local icon and UI libraries, bundled FullCalendar Vietnamese locale and system fonts. The source has no required remote data service. This supports offline delivery but does not replace a disconnected-browser acceptance test.
 
 For disconnected Python installation, prepare a wheelhouse on a compatible machine and install using `pip install --no-index --find-links wheelhouse -r apps/backend/requirements.txt` as documented in README. Deliver the prebuilt frontend to avoid requiring Node installation/cache on the demo machine. Rebuilding the frontend offline requires a prepared npm cache/dependencies. Verify persistence after restart, no external browser requests and all bundled assets before accepting the demo.
+
+`npm run package:demo -- --windows` builds a ZIP for Windows x64 that includes the official embeddable Python runtime, SQLite, the backend dependencies and IANA timezone data. `Start Radar Demo.cmd` serves the bundled app on `127.0.0.1:8000` using the extracted SQLite database. The standard archive command builds the macOS/Linux package with a wheelhouse. Both bundle fictional data by default and accept an explicit `--database` path for a migrated snapshot.
 
 ## 10. Target testing and acceptance gates
 

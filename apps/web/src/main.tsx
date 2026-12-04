@@ -50,21 +50,21 @@ function Layout() {
     </div></>;
 }
 
-function PageBody({page, from, returnedBlock}: {page: Exclude<Page, FormPage>; from?: string; returnedBlock?: number}) {
+function PageBody({page, from, returnedBlock, replacedSlot}: {page: Exclude<Page, FormPage>; from?: string; returnedBlock?: number; replacedSlot?: number}) {
   switch (page.screen) {
     case "dashboard": return <Dashboard {...page.props}/>;
     case "inventory": return <Inventory {...page.props}/>;
     case "statuses": return <Statuses {...page.props}/>;
     case "towers": return <Towers {...page.props}/>;
     case "tower": return <Tower {...page.props}/>;
-    case "cabinet": return <Cabinet {...page.props} returnedBlock={returnedBlock}/>;
+    case "cabinet": return <Cabinet {...page.props} returnedBlock={returnedBlock} replacedSlot={replacedSlot}/>;
     case "event": return <Event {...page.props} from={from}/>;
     case "maintenance": return <Suspense fallback={<p role="status">Đang tải lịch…</p>}><Calendar/></Suspense>;
   }
 }
 
 function Screen() {
-  const {page: loaded, background, from, restore, returnedBlock} = useLoaderData<LoadedPage>();
+  const {page: loaded, background, from, restore, returnedBlock, replacedSlot} = useLoaderData<LoadedPage>();
   const submission = useActionData<FormPage>();
   const {pathname, search, state} = useLocation();
   const page = submission ?? loaded;
@@ -75,12 +75,12 @@ function Screen() {
     const match = [...triggers].find(trigger => trigger.dataset.formTrigger === triggerPath);
     (match ?? document.querySelector<HTMLElement>("main h1"))?.focus();
   }, [page.screen, restore, state]);
-  return <PageMessages.Provider value={page.messages}>
-    {background && background.screen !== "form" && <div inert><PageBody page={background}/></div>}
+  return <PageMessages.Provider value={returnedBlock ? [] : page.messages}>
+    {background && background.screen !== "form" && <div inert><PageMessages.Provider value={[]}><PageBody page={background}/></PageMessages.Provider></div>}
     {page.screen === "form"
       ? <Editor key={pathname + (new URLSearchParams(search).get("mode") ?? "")}
           {...page.props} csrf={page.csrf} from={from} invalid={Boolean(submission)}/>
-      : <PageBody key={pathname} page={page} from={from} returnedBlock={returnedBlock}/>}</PageMessages.Provider>;
+      : <PageBody key={pathname} page={page} from={from} returnedBlock={returnedBlock} replacedSlot={replacedSlot}/>}</PageMessages.Provider>;
 }
 
 function RouteError() {
@@ -115,11 +115,7 @@ const router = createBrowserRouter([{
     ErrorBoundary: RouteError,
     children: [
       ...["/", "blocks", "towers", "towers/:id", "cabinets/:id", "statuses"].map(path => screen(path)),
-      {
-        path: "maintenance",
-        loader: loadPage,
-        lazy: async () => ({Component: (await import("./calendar")).Maintenance}),
-      },
+      screen("maintenance"),
       screen("maintenance/:id"),
       ...forms.map(path => screen(path, true)),
       {path: "*", element: <h1>Không tìm thấy trang</h1>},

@@ -46,11 +46,12 @@ function SlotActions({slot}: {slot: Slot}) {
   </>;
 }
 
-export function Cabinet({name, rows, returnedBlock}: PageProps["cabinet"] & {returnedBlock?: number}) {
+export function Cabinet({name, rows, returnedBlock, replacedSlot}: PageProps["cabinet"] & {returnedBlock?: number; replacedSlot?: number}) {
   const counts = {WORKING: 0, BROKEN: 0, OTHER: 0, EMPTY: 0};
   for (const slot of rows) counts[slot.block?.status.classification ?? "EMPTY"]++;
   const metrics = [["Sức chứa", rows.length], ["Hoạt động", counts.WORKING], ["Hỏng", counts.BROKEN],
     ["Khác", counts.OTHER], ["Trống", counts.EMPTY]] as const;
+  const replacedPosition = rows.find(slot => slot.id === replacedSlot)?.position;
   const [showActions, setShowActions] = useState(false);
   const actionTrigger = useRef<HTMLButtonElement>(null);
   const close = () => {
@@ -64,6 +65,10 @@ export function Cabinet({name, rows, returnedBlock}: PageProps["cabinet"] & {ret
       {returnedBlock && <Button asChild><Link to={`/blocks/?location=storage&q=${returnedBlock}`}>Kiểm tra khối về kho</Link></Button>}
     </div>
   </Header>
+    {returnedBlock && <div role="status" className="notice replacement-notice">
+      <strong>{replacedPosition ? `Đã thay khối tại vị trí ${String(replacedPosition).padStart(2, "0")}` : "Đã thay khối"}</strong>
+      <p>Khối mới đã vào tủ. Khối đã tháo được đưa về kho và giữ nguyên trạng thái.</p>
+    </div>}
     {showActions && <OperationDialog destructive={false} title={`Thao tác với ${name}`} description="" saving={false} close={close} width="compact">
       <div className="cabinet-actions">
         <FormLink to="edit/">Chỉnh sửa tủ</FormLink>

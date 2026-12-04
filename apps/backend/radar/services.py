@@ -193,7 +193,9 @@ def write_maintenance(owner_name, start_time, end_time, status, description, res
 
 
 @transaction.atomic
-def set_maintenance_status(pk, status):
+def set_maintenance_status(pk, status, *, result=None):
     event = get(Maintenance, pk)
     event.status = status
+    if result is not None:
+        event.result = result
     return save(event)

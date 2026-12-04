@@ -8,6 +8,7 @@
     "dev": "npm run dev --workspace @radar/web --",
     "dev:all": "node scripts/dev.mjs",
     "build": "npm run build --workspace @radar/web --",
+    "package:demo": ".venv/bin/python scripts/package_demo.py",
     "typecheck": "npm run typecheck --workspace @radar/web"
   }
 }

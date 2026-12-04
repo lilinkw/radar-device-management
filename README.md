@@ -2,6 +2,49 @@
 
 A Vietnamese, single-operator inventory and maintenance application. The dashboard counts physical blocks across storage and installed locations. Open a tower and then a cabinet to install, remove, replace or transfer a block at a numbered slot. Maintenance records support multiple towers and appear once on the monthly calendar.
 
+## Share an offline demo
+
+### Windows 10 and 11 (64-bit Intel or AMD)
+
+From the repository root, with the Python environment and npm dependencies installed, run
+
+```sh
+npm run package:demo -- --windows
+```
+
+Share `demo-packages/radar-demo-windows-x64.zip`. The ZIP includes the frontend, backend, demo database, and a Python runtime with SQLite and all dependencies. On the recipient's PC, use **Extract All**, open the extracted `radar-demo` folder, and double-click **Start Radar Demo.cmd**. Once the console shows the server is ready, open `http://127.0.0.1:8000`. Press Ctrl+C to stop. The recipient needs a browser and a writable folder. No installer or internet connection is needed.
+
+Builds download the official [Python 3.14.10 Windows embeddable package](https://www.python.org/downloads/release/python-31410/) and verify its SHA-256 checksum. For an offline build, pass `--windows-runtime /path/to/python-3.14.10-embed-amd64.zip` alongside `--windows` and point `PIP_NO_INDEX=1 PIP_FIND_LINKS=/path/to/wheelhouse` at the pinned wheels, including `tzdata==2026.6`.
+
+### macOS and Linux
+
+From the repository root, with the Python environment and npm dependencies installed, run
+
+```sh
+npm run package:demo
+```
+
+Share `demo-packages/radar-demo.tar.gz`. It includes the built frontend, Django backend, Python wheels and a SQLite database with fictional demo records. Packaging retrieves the pinned wheels from your configured pip index. With a local wheelhouse, use `PIP_NO_INDEX=1 PIP_FIND_LINKS=/path/to/wheelhouse npm run package:demo`.
+
+To share a specific database with either package, pass `--database` with its path. The script takes a consistent SQLite snapshot and migrates the copy. Only package data you intend to share.
+
+```sh
+npm run package:demo -- --database data/radar.sqlite3
+npm run package:demo -- --windows --database data/radar.sqlite3
+```
+
+### Run the downloaded demo on macOS or Linux
+
+Extract the archive into a new directory. On macOS or Linux with Python 3.14 and SQLite installed, run these commands from the extracted `radar-demo` directory.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --no-index --find-links wheelhouse -r apps/backend/requirements.txt
+./scripts/start.sh
+```
+
+Open `http://127.0.0.1:8000` and stop the server with Ctrl+C. The demo needs no Node.js or internet access after extraction. Changes persist in the extracted `data/radar.sqlite3`. Keep that directory if you want to preserve your demo changes.
+
 ## Run locally on macOS or Linux
 
 Use Python 3.14 with SQLite and a browser configured for Vietnam time. From the project directory run
@@ -28,7 +71,7 @@ On a connected machine with matching OS and Python, run `.venv/bin/pip download 
 | --- | --- |
 | `apps/backend/` | Django page-data API, form validation, domain services and SQLite migrations |
 | `apps/web/` | Vite and React Router app, including the maintenance calendar |
-| `scripts/` | Launcher and backup script |
+| `scripts/` | Launcher, backup and demo packaging scripts |
 | `data/` | Local SQLite data |
 
 Install the Python environment and run migrations as shown above. Use Node.js 24 and run these commands from the repository root.

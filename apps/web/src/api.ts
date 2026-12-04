@@ -15,7 +15,7 @@ export type Field = {
 export type SlotLocation = {id: number; position: number; cabinetId: number; cabinetName: string; towerId: number; towerName: string};
 export type FormContext = {
   slot?: SlotLocation & {block: Block | null}; spares?: Block[]; destinations?: SlotLocation[];
-  confirmation?: boolean; blocked?: boolean; reason?: string; refreshRequired?: boolean; defaultStatus?: boolean; lockedState?: MaintenanceState; submitLabel?: string;
+  confirmation?: boolean; blocked?: boolean; reason?: string; refreshRequired?: boolean; defaultStatus?: boolean; lockedState?: MaintenanceState; submitLabel?: string; eventTowers?: string[];
   impact?: {cabinets: number; slots: number; blocks: number}; capacity?: number; occupied?: number;
 };
 export type FormProps = {title: string; note: string; back: string; fields: Field[]; errors: string[]; context?: FormContext};
@@ -63,9 +63,9 @@ export function formOrigin(url: URL) {
   return parent.pathname + parent.search;
 }
 
-let committed: {destination: string; trigger: string; returnedBlock?: number} | undefined;
+let committed: {destination: string; trigger: string; returnedBlock?: number; replacedSlot?: number} | undefined;
 
-export type LoadedPage = {page: Page; background?: Page; from?: string; restore?: string; returnedBlock?: number};
+export type LoadedPage = {page: Page; background?: Page; from?: string; restore?: string; returnedBlock?: number; replacedSlot?: number};
 
 export async function loadPage({request}: LoaderFunctionArgs): Promise<LoadedPage> {
   const url = new URL(request.url);
@@ -78,7 +78,7 @@ export async function loadPage({request}: LoaderFunctionArgs): Promise<LoadedPag
     committed = undefined;
     const from = page.screen === "form" || (page.screen === "event" && url.searchParams.get("from") === "/maintenance/")
       ? formOrigin(url) : null;
-    if (!from) return {page, restore, returnedBlock: receipt?.returnedBlock};
+    if (!from) return {page, restore, returnedBlock: receipt?.returnedBlock, replacedSlot: receipt?.replacedSlot};
     try {
       const {payload: background} = await requestJson<Page>(apiUrl(new URL(from, url.origin)), init);
       return {page, background, from, restore};
@@ -106,12 +106,14 @@ export async function saveForm({request}: ActionFunctionArgs) {
       const from = formOrigin(url);
       const target = new URL(payload.redirectTo, url.origin);
       if (target.origin !== url.origin) throw new Error("Đường dẫn quay lại không hợp lệ.");
+      if (from === "/maintenance/" && /^\/maintenance\/new\/?$/.test(url.pathname)) target.pathname = from;
       const inventory = (path: string) => /^\/blocks\/?(?:\?|$)/.test(path);
       if (from === "/maintenance/" && /^\/maintenance\/\d+\/?$/.test(target.pathname)) target.searchParams.set("from", from);
       const destination = from && inventory(from) && inventory(target.pathname)
         ? from : target.pathname + target.search;
-      const returnedBlock = /^\/slots\/\d+\/replace\/?$/.test(url.pathname) ? Number(form.get("expected")) : undefined;
-      committed = {destination, trigger: url.pathname, returnedBlock};
+      const replacedSlot = /^\/slots\/(\d+)\/replace\/?$/.exec(url.pathname)?.[1];
+      const returnedBlock = replacedSlot ? Number(form.get("expected")) : undefined;
+      committed = {destination, trigger: url.pathname, returnedBlock, replacedSlot: replacedSlot ? Number(replacedSlot) : undefined};
       return replace(destination);
     }
     throw new Error("Phản hồi lưu không hợp lệ.");

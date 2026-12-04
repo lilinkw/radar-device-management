@@ -2,7 +2,7 @@
 
 ## UI/UX Design Direction
 
-**Version:** 1.0 | **Date:** 2026-12-03 | **Status:** Adopted project design direction; detailed Figma designs pending.
+**Version:** 1.0 | **Date:** 2026-12-03 | **Status:** Adopted design direction. The detailed screen handoff is linked in UI_UX_SPECIFICATION.md.
 
 **Vietnamese product name:** Hệ thống quản lý thiết bị và bảo trì đài radar
 
@@ -13,9 +13,9 @@
 - `PROJECT_CONTEXT.md`: authoritative business requirements, inventory rules, MVP scope and exclusions.
 - `TECHNICAL_DESIGN.md`: proposed backend, database, services and deployment design. Its original Bootstrap/server-rendered frontend proposal is superseded by the frontend direction in this file; its API, routes, repository and deployment sections still require reconciliation.
 - `DESIGN_DIRECTION.md` (this file): approved visual direction and selected UI library, with proposed design tokens and supporting frontend conventions.
-- `UI_UX_SPECIFICATION.md` (future): detailed screen, interaction, validation and component specifications linked to Figma frames.
+- [UI_UX_SPECIFICATION.md](UI_UX_SPECIFICATION.md) links the approved Figma frames for screen layouts, action placement, component sizing and interaction states.
 
-Confirmed business requirements always take precedence. Decisions D1–D3 (replacement history, tower archival and active-maintenance deletion) remain pending as documented in the project context. Do not silently resolve them through UI design. Until the tower deletion policy is approved, use a safe blocking state for towers referenced by maintenance. Exclude replacement history and recent replacement counts from the design baseline unless D1 changes.
+Confirmed business requirements always take precedence. Use the approved Figma frames for visual layout and copy. Use the written UI specification for interaction, accessibility and offline behavior, including the local system font. Decisions D1–D3 (replacement history, tower archival and active-maintenance deletion) remain pending as documented in the project context. Do not silently resolve them through UI design. Until the tower deletion policy is approved, use a safe blocking state for towers referenced by maintenance. Exclude replacement history and recent replacement counts from the design baseline unless D1 changes.
 
 The MVP is a desktop-first, Vietnamese, local/offline administration application with a five-day development target. It is not a live radar monitoring interface. No authentication, user management, mobile-specific application or additional domain features.
 
@@ -267,5 +267,5 @@ Deliverables:
 - **Adopted by project user:** restrained modern enterprise visual direction and shadcn/ui as the UI library.
 - **Recommended working frontend stack:** React, TypeScript, Vite, Tailwind, Lucide, React Router, FullCalendar React; supporting data/form libraries optional according to complexity. Django and SQLite retained as proposed backend.
 - **Design proposals:** exact color tokens, font sizes, layout measurements, Figma page structure and Vietnamese microcopy; refine during design and accessibility review.
-- **Pending:** D1–D3 approval; actual API contract and revised technical design; package versions and offline build verification; detailed UI specification, Figma design, prototype and implementation.
-- This file records direction only. No Figma file, prototype, code, package installation or runtime testing was performed in creating it. The other project documents were not edited.
+- **Pending:** D1–D3 stakeholder approval and target-machine visual sign-off.
+- This file records the approved design direction. The detailed Figma and prototype references are in the UI/UX specification.

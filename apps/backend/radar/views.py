@@ -303,22 +303,23 @@ def event(request, pk):
 @require_http_methods(["GET", "POST"])
 def event_edit(request, pk=None):
     row = get_object_or_404(Maintenance, pk=pk) if pk else None
-    completing = row is not None and request.GET.get("mode") == "complete"
+    if row and request.GET.get("mode") == "complete":
+        def complete(data):
+            svc.set_maintenance_status(pk, State.DONE, result=data["result"])
+
+        return editor(request, "Hoàn thành bảo trì", ui.EventCompletion, complete,
+                      f"/maintenance/{pk}/", {"result": row.result}, context=lambda form: {
+                          "lockedState": State.DONE, "submitLabel": "Lưu kết quả",
+                          "eventTowers": list(row.towers.values_list("name", flat=True)),
+                      })
 
     def submit(data):
         ids = [t.pk for t in data.pop("towers")]
-        if completing:
-            data["status"] = State.DONE
         saved = svc.write_maintenance(pk=pk, tower_ids=ids, **data)
         return f"/maintenance/{saved.pk}/"
 
-    initial = model_to_dict(row) if row else None
-    if completing:
-        initial["status"] = State.DONE
-    title = "Hoàn thành bảo trì" if completing else "Cập nhật bảo trì" if row else "Lên lịch bảo trì"
-    return editor(request, title, ui.EventForm, submit,
-                  f"/maintenance/{pk}/" if row else "/maintenance/", initial,
-                  context=lambda form: {"lockedState": State.DONE, "submitLabel": "Lưu kết quả"} if completing else {})
+    return editor(request, "Cập nhật bảo trì" if row else "Lên lịch bảo trì", ui.EventForm, submit,
+                  f"/maintenance/{pk}/" if row else "/maintenance/", model_to_dict(row) if row else None)
 
 
 @require_GET

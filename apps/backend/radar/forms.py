@@ -68,5 +68,9 @@ class EventForm(forms.Form):
     result = forms.CharField(label="Kết quả", required=False, widget=forms.Textarea(attrs={"rows": 3}))
 
 
+class EventCompletion(forms.Form):
+    result = forms.CharField(label="Kết quả bảo trì", required=False)
+
+
 class EventStatus(forms.Form):
     status = forms.ChoiceField(label="Trạng thái", choices=State.choices)
