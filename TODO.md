@@ -1,36 +1,35 @@
-# Next steps for the radar inventory MVP
+# Development plan implementation record
 
-The React UI, Django services, SQLite schema, demo seed and local frontend bundle are implemented. The last verification passed all 10 Django tests and exercised the React UI in Chromium with external requests blocked. The remaining work centers on inventory integrity and acceptance on the demo machine. [Project context §§10–14](docs/PROJECT_CONTEXT.md) · [Technical design §§9–12](docs/TECHNICAL_DESIGN.md)
+Reviewed the [development plan](docs/DEVELOPMENT_PLAN.md) in P00–P14 order on 2026-12-04. The baseline at `e810526` already had Django inventory transactions, maintenance CRUD and feed, demo seed, and the offline launcher. Its 12 Django tests passed and a clean offline npm install reproduced its tracked Vite bundle.
 
-## P0 · Settle the open business rules
+## Implementation and verification
 
-| Decision | Current behavior | Action |
+| Plan | State | Evidence |
 | --- | --- | --- |
-| D1 · Replacement history | Replacement preserves both block records. No history or recent-replacement count is stored. | [ ] Ask the stakeholder whether to keep this behavior. If history is required, agree on the record and reporting period before changing the schema. |
-| D2 · Towers with historical maintenance | Deletion is rejected for every tower linked to maintenance. | [ ] Choose between retaining that restriction and archiving towers with completed or cancelled events. Record the choice and its acceptance test. |
-| D3 · Towers with active maintenance | The same restriction protects scheduled and in-progress events. | [ ] If archival is approved, confirm how active events must be resolved before archival. |
+| P00 | Local baseline verified | Empty SQLite migration, idempotent seed, Django checks and clean offline npm baseline build passed. npm and `package-lock.json` are the supported development workflow. Demo machine details are still due from the operator. |
+| P01–P02 | Implemented | Typed page/form transport, TypeScript typecheck and the local Tailwind/shadcn/Lucide shell. A Vite browser run exercised a direct form URL, a CSRF-protected POST, a bound 422 and filter/focus restoration. |
+| P03–P06 | Implemented | Additive form context, field-level validation, numbered cabinet positions, counts and route-backed dialogs. The tests cover eligible IDs, name conflicts, protected deletion and unchanged wire fields. |
+| P07–P10 | Implemented | Searchable working spares, removal confirmation, safe resize, cabinet transfer, replacement comparison, cascading destination IDs, default status protection and stale-form reload/reconfirmation. Two independent SQLite writers competed for one slot. One won, the other block stayed in storage, and the busy response preserved data. |
+| P11–P12 | Implemented | Dashboard inventory/calendar links and live server counts. Multi-tower maintenance, calendar status labels, rescheduling, completion with result, retrospective entry and cancellation. An exclusive midnight end appeared only on the preceding days. |
+| P13 | Local checks passed | Bootstrap removed. Offline Chromium exercised keyboard focus, dialog trapping, Escape, and desktop widths 1440, 1366, 1280 and 1920 px. Captured cabinet, replacement, inventory, dashboard, statuses and calendar screenshots. The Figma Starter rate limit blocked a fresh side-by-side comparison. |
+| P14 | Local checks passed | Clean offline npm install, typecheck and byte-for-byte rebuild. The bundled app opened all five sections in Chromium with external requests blocked and recorded zero non-loopback requests. Launcher restart and backup restored the same inventory location and maintenance result. Target-machine rehearsal and stakeholder sign-off remain open. |
 
-- [ ] Apply the approved D2/D3 policy in the service, confirmation screen and tests. A rejected request must preserve slots, blocks and event links. If archival is selected, verify that historical details retain the tower, active counts exclude it and new events cannot select it. Update the decision records once the stakeholder approves them.
+### Reproduce the local checks
 
-## P0 · Verify inventory correctness
+- **T01–T04** — Run the [README verification commands](README.md), including the disposable file-backed test run. All 18 Django tests passed on file-backed SQLite with unchanged migrations.
+- **T05** — Filter inventory and open a form from the filtered page. Save a duplicate name and confirm the name and status remain with a field error. Cancel with Escape and check that the filter and trigger focus return. Copy a form URL with a deleted cabinet as its background and check its standalone fallback. Interrupt the response after a completed POST and verify that the app requests a read before another write. Fail the destination GET after a successful POST and verify that the app reports a successful save and reloads the committed row.
+- **T06** — Rehearse FLW-01 and FLW-02 from their documented fixtures. Two tabs with the same replacement confirmation must accept the first only, preserve the second tab's expected occupant and require a reload. The five-block fixture ended replacement with one working, three broken and one other. A separate eight-block fixture ended replacement with three working and one broken in storage and four working installed. After cabinet deletion all eight were in storage, and repairing the broken record restored eight working blocks. [Workflow specification](docs/UI_UX_SPECIFICATION.md)
+- **T07–T08** — Rehearse FLW-03 in an `Asia/Ho_Chi_Minh` browser. Confirm one feed item for both towers and the displayed local start/end, then reschedule, complete with a result, and cancel. Check that canceled items remain visible and inventory totals stay fixed. Repeat the viewport and keyboard checks against the written UI specification.
+- **T09** — Launch from the bundled build with no Vite server, block non-loopback requests and use a fresh browser context. Run the backup command, copy its output to a second data directory and launch both the restarted original and restored copy. Compare inventory, maintenance, deep links and assets. The database dump, integrity check and foreign-key check matched at the backup point.
 
-These checks can proceed while the policy decisions are pending.
+Local acceptance used macOS 26.6.2, Python 3.14.7, Node.js 24.18.0 and Chromium 153.0.8010.12 with Vietnam time. Results apply to the working tree based on `e810526` and its regenerated bundle.
 
-- [ ] **Test competing writes to one slot.** Use two independent connections to file-backed SQLite. Submit two installations into the same empty slot. Exactly one block should occupy it, the other should remain in storage, and both records should survive. Exercise the database-busy response and verify the Vietnamese retry message. [Service code](apps/backend/radar/services.py) · [Existing tests](apps/backend/radar/tests.py)
-- [ ] **Complete direct database constraint coverage.** The existing suite checks duplicate names, slot occupancy, slot positions, classification and default uniqueness. Add direct write tests for invalid maintenance ranges and states, duplicate maintenance–tower links and dangling foreign keys. Check failures at the transaction boundary.
-- [ ] **Reconcile what the operator sees.** Run the existing eight-block scenario through the React screens. After replacement, verify three working and one broken block in storage, four working blocks installed, and eight blocks overall. After cabinet deletion, verify all eight are in storage. Check dashboard and cabinet counts against the same records. [Expected sequence in §12](docs/PROJECT_CONTEXT.md)
-- [ ] **Check stale confirmations in the browser.** Open a replacement confirmation in two tabs and submit the first. The second submission must leave both locations intact and show a Vietnamese error. With no working spare available, verify that removal remains available.
+## Release decisions and remaining checks
 
-## P0 · Accept the demo on the target machine
+- [ ] **D1 · Stakeholder** — Confirm that replacement preserves both block records without history.
+- [ ] **D2/D3 · Stakeholder** — Confirm the treatment of historical and active maintenance links. The application rejects deletion of every linked tower. Archival needs an approved policy.
+- [ ] **Target machine · Demo operator** — Record OS, Python, browser, Vietnam timezone and whether disconnected installation is required. If it is, prepare a matching wheelhouse and verify installation with the index disabled.
+- [ ] **Visual review · Reviewer** — Compare the remaining Figma screens when access is available.
+- [ ] **Walkthrough · Stakeholder and demo operator** — Run the project-context demo and FLW-01/02/03 on the target machine. Record the release revision and sign-off. [Project context](docs/PROJECT_CONTEXT.md)
 
-- [ ] **Package the Vite build.** Include the React source, workspace lockfile, compiled assets, app shell and licenses in the same revision. From a clean checkout, run the README verification commands and open all five navigation sections using the supplied bundle. [Build and launch instructions](README.md)
-- [ ] **Confirm the deployment environment.** Record the demo OS, Python version, browser and Vietnam timezone. Runtime must work offline. If installation must also work offline, prepare a matching wheelhouse and install into a fresh environment with networking disabled.
-- [ ] **Rehearse maintenance end to end.** Create a multi-day event for two towers, edit its time, then complete it with a result. Verify a single calendar entry, both towers in its details, correct local times and an exclusive midnight end. Check that cancelled events remain visible and that inventory totals stay unchanged.
-- [ ] **Verify persistence and recovery.** Use a disposable database. Change a block location and a maintenance result, restart the app offline, and verify both values. Restore a backup into a second data directory and compare it with the state at backup time. [Backup script](scripts/backup.py)
-- [ ] **Run the stakeholder walkthrough.** Follow the demo scenario in project context §13 on the target machine. Record the tested revision, any failed steps and the disposition of D1–D3 before marking the MVP accepted.
-
-## P1 · After P0 acceptance
-
-- [ ] Consider a maintenance list, date-click creation and overdue highlighting.
-- [ ] Agree which event states count as conflicts before implementing overlap prevention for shared towers.
-- [ ] Prioritize broken-block shortcuts, cabinet reordering, replacement-stock messaging and dashboard auto-refresh based on demo feedback. [P1 scope in §10](docs/PROJECT_CONTEXT.md)
+P1 remains after P0 sign-off. See the [deferred backlog](docs/DEVELOPMENT_PLAN.md#8-risks-and-decisions).

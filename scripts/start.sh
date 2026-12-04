@@ -10,4 +10,4 @@ if ! "$py" apps/backend/manage.py migrate --check; then
   "$py" scripts/backup.py
   "$py" apps/backend/manage.py migrate
 fi
-exec "$py" apps/backend/manage.py runserver 127.0.0.1:8000 --noreload --insecure
+exec "$py" apps/backend/manage.py runserver "127.0.0.1:${RADAR_PORT:-8000}" --noreload --insecure

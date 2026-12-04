@@ -3,19 +3,30 @@
   "private": true,
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fullcalendar/core": "6.1.19",
     "@fullcalendar/daygrid": "6.1.19",
     "@fullcalendar/react": "6.1.19",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "0.562.0",
+    "radix-ui": "1.4.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "8.5.3"
+    "react-router": "8.5.3",
+    "tailwind-merge": "3.6.0",
+    "tailwindcss": "4.3.5"
   },
   "type": "module",
   "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "6.3.0",
+    "typescript": "5.9.3",
     "vite": "8.4.0"
   }
 }

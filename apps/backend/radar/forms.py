@@ -28,6 +28,10 @@ class CabinetForm(Named, Capacity):
 class MoveCabinet(forms.Form):
     tower = forms.ModelChoiceField(label="Đài tiếp nhận", queryset=Tower.objects.filter(archived_at=None))
 
+    def __init__(self, *args, source_tower_id, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tower"].queryset = self.fields["tower"].queryset.exclude(pk=source_tower_id)
+
 
 class Spare(forms.Form):
     block = forms.ModelChoiceField(label="Khối hoạt động trong kho",
@@ -45,6 +49,10 @@ class Replacement(Occupied, Spare):
 class Transfer(Occupied):
     destination = forms.ModelChoiceField(label="Vị trí trống", queryset=Slot.objects.filter(
         block=None, cabinet__tower__archived_at=None).select_related("cabinet__tower"))
+
+    def __init__(self, *args, source_slot_id, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["destination"].queryset = self.fields["destination"].queryset.exclude(pk=source_slot_id)
 
 
 class EventForm(forms.Form):

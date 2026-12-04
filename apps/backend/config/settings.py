@@ -15,7 +15,8 @@ MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "django.contrib.m
               "django.middleware.csrf.CsrfViewMiddleware", "django.middleware.locale.LocaleMiddleware"]
 ROOT_URLCONF = "config.urls"
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": DATA / "radar.sqlite3",
-                         "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 5}}}
+                         "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 5},
+                         "TEST": {"NAME": os.getenv("RADAR_TEST_SQLITE")}}}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LANGUAGE_CODE = "vi"
 LANGUAGES = [("vi", "Tiếng Việt")]

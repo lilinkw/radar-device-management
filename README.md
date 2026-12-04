@@ -14,13 +14,13 @@ python3 -m venv .venv
 ./scripts/start.sh
 ```
 
-Open http://127.0.0.1:8000 and stop the server with Ctrl+C. The optional seed command populates an empty inventory with five fictional towers, 16 blocks and four maintenance records. It skips databases that already have inventory, maintenance or towers. The launcher checks migrations and backs up an existing SQLite database before an upgrade. It serves the bundled static files using Django’s local development server. Keep this unauthenticated demo bound to loopback.
+Open http://127.0.0.1:8000 and stop the server with Ctrl+C. If that port is occupied, set `RADAR_PORT` to an available port and open the corresponding loopback URL. The optional seed command populates an empty inventory with five fictional towers, 16 blocks and four maintenance records. It skips databases that already have inventory, maintenance or towers. The launcher checks migrations and backs up an existing SQLite database before an upgrade. It serves the bundled static files using Django’s local development server. Keep this unauthenticated demo bound to loopback.
 
 The database lives at `data/radar.sqlite3`. Set `RADAR_DATA_DIR` to use a different persistent directory for all commands. Run `.venv/bin/python scripts/backup.py` for a consistent SQLite backup.
 
 ## Disconnected installation
 
-On a connected machine with matching OS and Python, run `.venv/bin/pip download -r apps/backend/requirements.txt -d wheelhouse`. Copy the project and wheelhouse to the demo machine, create the virtual environment and install with `.venv/bin/pip install --no-index --find-links wheelhouse -r apps/backend/requirements.txt`. Continue with migration and launch. Runtime uses local Bootstrap 5.3.8 CSS, FullCalendar 6.1.19, Vietnamese locale and system fonts. Licenses are under `apps/web/vendor/` and in the Vite build.
+On a connected machine with matching OS and Python, run `.venv/bin/pip download -r apps/backend/requirements.txt -d wheelhouse`. Copy the project and wheelhouse to the demo machine, create the virtual environment and install with `.venv/bin/pip install --no-index --find-links wheelhouse -r apps/backend/requirements.txt`. Continue with migration and launch. Runtime uses the bundled Tailwind styles, shadcn controls, Lucide icons, FullCalendar 6.1.19, Vietnamese locale and system fonts. Licenses are under `apps/web/vendor/` and in the Vite build.
 
 ## Monorepo development
 
@@ -35,10 +35,10 @@ Install the Python environment and run migrations as shown above. Use Node.js 24
 
 ```sh
 npm ci
-pnpm dev:all
+npm run dev:all
 ```
 
-`npm run dev:all` also works. Press Ctrl+C to stop both servers.
+Press Ctrl+C to stop both servers.
 
 Open http://127.0.0.1:5173 for Vite with hot reload. Vite proxies `/api/` requests to Django on `127.0.0.1:8000` so the browser sees a single origin. To run Vite by itself against a separate Django server, use `npm run dev` and set `RADAR_BACKEND_URL` if Django is running on a different port.
 
@@ -53,10 +53,21 @@ Vite writes the offline build to `apps/web/dist/`. Django serves its HTML shell 
 ## Verify
 
 ```sh
+npm run typecheck
 .venv/bin/python apps/backend/manage.py check
 .venv/bin/python apps/backend/manage.py makemigrations --check --dry-run
 .venv/bin/python apps/backend/manage.py test apps/backend
 ```
+
+For the competing-write and database-busy test, point Django at a disposable file-backed test database.
+
+```sh
+test_dir=$(mktemp -d)
+RADAR_DATA_DIR="$test_dir" RADAR_TEST_SQLITE="$test_dir/test.sqlite3" \
+  .venv/bin/python apps/backend/manage.py test apps/backend --noinput
+```
+
+To rehearse recovery, run the backup script against a disposable data directory, copy the resulting `.bak` to `radar.sqlite3` in a second directory, then launch with `RADAR_DATA_DIR` set to the second directory.
 
 ## Requirements and decisions
 

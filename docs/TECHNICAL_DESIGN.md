@@ -4,13 +4,13 @@
 
 Date: 2026-12-04 | Version: 0.3 | Status: repository architecture reviewed; target design and implementation differences recorded.
 
-**Read first:** [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) (business requirements), [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md) (UI/UX and shadcn/ui direction), then this document (technical implementation). Confirmed business rules prevail over proposals. The target design supersedes v0.1's Bootstrap and Django-rendered UI direction, but the current React implementation still uses Bootstrap and form-post contracts as documented in section 0. Do not change business scope to accommodate the frontend.
+**Read first:** [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) (business requirements), [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md) (UI/UX and shadcn/ui direction), then this document (technical implementation). Confirmed business rules prevail over proposals. The frontend uses the adopted shadcn/Tailwind direction and retains the form-post contracts in section 0. Do not change business scope to accommodate the frontend.
 
-The repository contains a working React + Vite frontend and Django backend in one monorepo. Section 0 records the inspected implementation and its actual contracts. Sections 1–8 and 10–12 retain the target design unless explicitly marked implemented; section 9 documents current development and deployment. A difference recorded here does not approve a change to business requirements or to the adopted shadcn/ui direction. This review updates documentation only.
+The repository contains a working React + Vite frontend and Django backend in one monorepo. Section 0 records the inspected implementation and its actual contracts. Sections 1–8 and 10–12 retain the target design unless explicitly marked implemented; section 9 documents current development and deployment. A difference recorded here does not approve a change to business requirements or to the adopted shadcn/ui direction. The implementation audit and release status are tracked in [TODO.md](../TODO.md).
 
 ## 0. Current implementation and differences from the target
 
-Reviewed on 2026-12-04 against the working tree, including existing local documentation changes. Evidence: root and web `package.json`, `package-lock.json`, `apps/web/vite.config.js`, `apps/web/src/`, backend settings/URLs/models/migrations/forms/services/views/presentation/tests, launcher, backup and seed commands. `UI_UX_SPECIFICATION.md` and `DEVELOPMENT_PLAN.md` are not present. Versions below are manifest pins, not a claim that every installed runtime matches them.
+Reviewed on 2026-12-04 against the working tree, including existing local documentation changes. Evidence: root and web `package.json`, `package-lock.json`, `apps/web/vite.config.js`, `apps/web/src/`, backend settings/URLs/models/migrations/forms/services/views/presentation/tests, launcher, backup and seed commands. See [UI_UX_SPECIFICATION.md](UI_UX_SPECIFICATION.md) and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for screen requirements and implementation gates. Versions below are manifest pins, not a claim that every installed runtime matches them.
 
 ### 0.1 Implemented architecture
 
@@ -30,8 +30,8 @@ Django serves the Vite HTML shell; React renders the screens and form controls. 
 
 | Area | Inspected implementation | Difference / remaining target |
 |---|---|---|
-| Frontend | React/React DOM 19.3.1, React Router 8.5.3, Vite 8.4.0, React plugin 6.3.0; JavaScript/JSX | TypeScript, shadcn/ui, Tailwind and Lucide are absent. Bootstrap is imported from local vendor CSS alongside `app.css`. Adopted UI migration remains outstanding. |
-| State and forms | React Router loaders/actions, `fetch`, `FormData`, a shared metadata-driven `Editor`, dedicated form/confirmation pages | No TanStack Query, React Hook Form or Zod; these remain optional. No typed API DTO layer or shared operation dialogs. |
+| Frontend | React/React DOM 19.3.1, React Router 8.5.3, Vite 8.4.0, React plugin 6.3.0; TypeScript 5.9, Tailwind 4.3, local shadcn controls and Lucide | Migrated in place using the existing Vite workspace. |
+| State and forms | React Router loaders/actions, `fetch`, `FormData`, a typed API layer and metadata-driven editor with route-backed dialogs | Standalone forms support direct navigation and fallback. Django supplies fields, choices and validation. |
 | Calendar | FullCalendar core/react/daygrid 6.1.19, bundled Vietnamese locale, lazy-loaded month screen | Matches standard calendar choice. Uses browser `timeZone="local"`; demo browser must use Vietnam time. |
 | Backend | Django 5.2.19, asgiref 3.13.0, sqlparse 0.6.1; plain Django views and Forms | No DRF. Structural validation uses Forms rather than JSON request parsing. |
 | Persistence | Seven domain tables, protective FKs, unique nullable block slot, checks and initial-status data migration | Matches the main schema in section 4. `archived_at` exists, but no archival workflow is implemented. |
@@ -39,7 +39,7 @@ Django serves the Vite HTML shell; React renders the screens and form controls. 
 | API | Unversioned `/api/`, GET page/form payloads, POST form submissions, 422 validation errors | `/api/v1/`, JSON bodies, PATCH/DELETE, uniform resource DTOs and structured conflict/busy responses remain proposals. |
 | Deletion policy | Referenced towers are rejected before cabinet/block changes; unreferenced towers can be deleted with blocks returned to storage | Safe pending D2/D3 behavior. No archive action or active-maintenance-specific exception; D1–D3 remain unapproved. No replacement history. |
 | Build delivery | `apps/web/dist/` and generated license/assets are tracked; build base `/static/web/` | Intentionally differs from section 3's suggested ignored `dist/`. Update the bundled build with frontend source changes. |
-| Tooling | Root npm workspace with `apps/web`; tracked `package-lock.json`; README uses `npm ci` | An untracked `pnpm-lock.yaml` is also present at review time; no package-manager migration is established by this review. |
+| Tooling | Root npm workspace with `apps/web`; tracked `package-lock.json`; README uses `npm ci` | `package-lock.json` is the sole dependency lock used by the npm workspace. |
 
 Actual source layout (reuse these paths):
 
@@ -55,9 +55,9 @@ apps/backend/
     management/commands/seed_demo.py
 apps/web/
   package.json / vite.config.js / index.html
-  src/{main,inventory,towers,maintenance,calendar,form,shared}.jsx
+  src/{main,inventory,towers,maintenance,calendar,form,shared}.tsx
   src/app.css
-  vendor/                         # local Bootstrap CSS and licenses
+  vendor/                         # dependency license copies
   dist/                           # tracked offline build
 scripts/{start.sh,backup.py}
 data/radar.sqlite3                # ignored; RADAR_DATA_DIR overrides directory
@@ -65,7 +65,7 @@ data/radar.sqlite3                # ignored; RADAR_DATA_DIR overrides directory
 
 ### 0.2 Current HTTP and frontend contract
 
-Client routes are defined in `apps/web/src/main.jsx`; the loader appends a trailing slash and prefixes the browser pathname with `/api`, preserving query parameters. Django routes are defined in `apps/backend/config/urls.py`.
+Client routes are defined in `apps/web/src/main.tsx`; the loader appends a trailing slash and prefixes the browser pathname with `/api`, preserving query parameters. Django routes are defined in `apps/backend/config/urls.py`.
 
 | Current endpoint(s), relative to `/api` | Methods / behavior |
 |---|---|
@@ -82,17 +82,21 @@ Client routes are defined in `apps/web/src/main.jsx`; the loader appends a trail
 
 Page payload: `{"screen":"inventory","props":{...},"messages":[]}`. Form payload adds top-level `csrf`; `props` contains `fields`, `errors`, `title`, `back`, and `note`. Each field includes its value, widget type, constraints, choices where applicable, and errors. Forms submit `csrfmiddlewaretoken` as a hidden FormData field; no separate CSRF endpoint or `X-CSRFToken` bootstrap exists. Success returns 200 `{"redirectTo":"/client/path/"}`; React Router navigates and reloads page data. Validation, domain conflicts, integrity errors and database-lock errors become form errors with HTTP 422. Missing records become 404. Default Django CSRF/404/405 responses can be HTML; the frontend uses a generic route error screen. The uniform JSON error/status scheme in section 7 is not implemented.
 
+Forms may provide optional `props.context` on GET and 422. Slot forms include `slot` (position, tower/cabinet IDs and names, current block or null), `spares` (eligible blocks with statuses) or `destinations` (eligible slot locations). Confirmation forms can include `confirmation`, `blocked`, `reason` and `impact` (cabinet, slot and block counts). Resize/move forms expose `capacity` and `occupied`. Status forms expose `defaultStatus`. On conflicts, `refreshRequired` indicates that the operator must review fresh data before confirming. Existing field names, values and response statuses still apply. Inventory also exposes `hasStorage` for its empty state, and tower details expose `linked` for the maintenance restriction.
+
+Maintenance event details add `statusKey`, and the feed adds `statusKey` and `statusLabel` alongside its original fields. The edit and status paths accept optional `?mode=complete` and `?mode=cancel`, respectively. Complete uses the full edit form and stores DONE. Cancel uses a confirmation form and stores CANCELLED.
+
 Payload naming is mixed: for example `isDefault`, `cabinetId`, `towerId`, `towerName`, and `display_order`. Inventory location is a formatted string or null, not the nested location DTO proposed in section 7. Maintenance details contain formatted local date strings, display status text and tower names; the calendar feed contains ISO timestamps. Keep this contract when working on the current app, or migrate backend, frontend and tests together.
 
 Maintenance forms submit `datetime-local` strings without offsets; Django Forms interpret them in the configured `Asia/Ho_Chi_Minh` timezone and services persist aware dates. Explicit-offset JSON writes in section 8 are a target contract, not current behavior.
 
 ### 0.3 Remaining gaps and verification limits
 
-- Preserve the adopted shadcn/Tailwind direction as an outstanding migration; current Bootstrap use does not supersede it. TypeScript and resource API migration must be deliberate coordinated work, not assumed prerequisites already completed.
+- The typed frontend still consumes the existing page/form API. The proposed resource API remains outside the MVP.
 - Current services correspond to section 6 through `write_block`, `write_status`, `write_tower`, `resize`, `move_cabinet`, `delete_tower`, `write_maintenance` and the movement commands. `DomainError` extends Django `ValidationError`; stable error codes are not exposed as the proposed JSON envelope. Separate create/edit/condition service names and affected-record DTO returns are not implemented.
 - SPA fallback excludes `/api` and `/static` but otherwise serves the shell for any pathname, including unknown paths; React handles unknown client routes. It is broader than the known-route-prefix fallback recommended in section 9 of v0.2.
-- `scripts/start.sh` checks migrations, backs up before pending migrations and launches loopback Django with `--noreload --insecure`, even though `DEBUG=False`. It does not build or precheck the frontend bundle; missing index returns 503. This is a local demo launcher, not a production deployment.
-- Existing tests cover inventory conservation, eligibility/stale checks, rollback injection, normalization/default protection, selected database constraints, maintenance/feed ranges, seed idempotence, form workflows, CSRF and SPA/API separation. They use Django `TestCase`; there are no file-backed concurrency tests, frontend test runner, typecheck or lint scripts. Full hostile-origin/error-contract and browser/offline acceptance coverage remains incomplete.
+- `scripts/start.sh` accepts an optional `RADAR_PORT` and checks migrations, backs up before pending migrations and launches loopback Django with `--noreload --insecure`, even though `DEBUG=False`. It does not build or precheck the frontend bundle; missing index returns 503. This is a local demo launcher, not a production deployment.
+- Existing tests cover inventory conservation, eligibility/stale checks, rollback injection, normalization/default protection, selected database constraints, maintenance/feed ranges, seed idempotence, form workflows, CSRF and SPA/API separation. The file-backed test uses Django `TransactionTestCase`. Frontend verification uses TypeScript and browser walkthroughs.
 - Review validation results are recorded in section 10. Source inspection alone does not establish disconnected-browser behavior, restart persistence, visual/accessibility acceptance, or every proposed integrity/error case.
 
 
@@ -106,7 +110,7 @@ Maintenance forms submit `datetime-local` strings without offsets; Django Forms 
 | D4 | Seven domain tables, nullable unique slot FK, derived capacity/statistics. | Implemented in models/migrations and read queries. |
 | D5 | Status colors, optional description/result, Vietnamese table-first UI, optional custom-status distribution. | Technical/UI recommendation. |
 | T1 | React + Vite frontend; Django backend; one monorepo. | Confirmed existing technology/setup by user. |
-| T2 | shadcn/ui, Tailwind CSS, TypeScript, Lucide, React Router, FullCalendar React. | Adopted target; only Router and FullCalendar are implemented. Current UI is JavaScript/Bootstrap. |
+| T2 | shadcn/ui, Tailwind CSS, TypeScript, Lucide, React Router, FullCalendar React. | Implemented in the existing React/Vite workspace. |
 | T3 | NFC + trim block names, case-sensitive uniqueness; nonblank. | Implemented through services, model validation and unique constraint. |
 | T4 | Default status may be renamed/recolored but never deleted, reclassified or replaced. Other labels trimmed and unique (case-sensitive). | Implemented in status services and database constraints. |
 | T5 | Asia/Ho_Chi_Minh display, aware UTC persistence. | Backend configured; calendar browser timezone still requires acceptance verification. |
@@ -447,13 +451,13 @@ Vite builds to `apps/web/dist/` with base `/static/web/`; Django's `WEB_DIST` an
 
 ### 9.3 Offline delivery and verification
 
-Runtime assets are local: committed Vite JS/CSS, vendored Bootstrap CSS, bundled FullCalendar Vietnamese locale and system fonts. The source has no required remote data service. This supports offline delivery but does not replace a disconnected-browser acceptance test.
+Runtime assets are local: built Vite JS/CSS, local icon and UI libraries, bundled FullCalendar Vietnamese locale and system fonts. The source has no required remote data service. This supports offline delivery but does not replace a disconnected-browser acceptance test.
 
 For disconnected Python installation, prepare a wheelhouse on a compatible machine and install using `pip install --no-index --find-links wheelhouse -r apps/backend/requirements.txt` as documented in README. Deliver the prebuilt frontend to avoid requiring Node installation/cache on the demo machine. Rebuilding the frontend offline requires a prepared npm cache/dependencies. Verify persistence after restart, no external browser requests and all bundled assets before accepting the demo.
 
 ## 10. Target testing and acceptance gates
 
-Current verification (2026-12-04): `.venv/bin/python apps/backend/manage.py check` passed; `makemigrations --check --dry-run` reported no changes; `test apps/backend` passed all 12 tests. The remaining items below are acceptance targets, not claims of existing coverage. No frontend build or manual browser/offline checks were run for this documentation review.
+Current verification (2026-12-04): `.venv/bin/python apps/backend/manage.py check` passed; `makemigrations --check --dry-run` reported no changes; `test apps/backend` passed all 12 tests. The remaining items below are acceptance targets, not claims of existing coverage. See [the implementation record](../TODO.md) for subsequent frontend and offline checks.
 
 Backend: retain Django TestCase and TransactionTestCase with file-backed SQLite for real commits/rollbacks and concurrency cases. Inject failure between replacement writes and detach/delete; check original IDs, statuses and locations. Test all DB constraints and negative service rules, especially occupied destinations, stale expected ID, duplicate names, protected default, capacity shrink, safe cabinet transfer with broken blocks, D2/D3 fail-closed policy and no physical inventory loss. Use baseline eight-block integration scenario (total remains eight after creation); also direct-create broken and working-to-working replacement. Maintenance multi-tower single event, retrospective DONE, CANCELLED retained, invalid range, midnight exclusive end and multi-day timezone behavior.
 

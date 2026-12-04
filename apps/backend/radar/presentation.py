@@ -45,3 +45,17 @@ def form_fields(form):
             field["type"] = widget.input_type
         fields.append(field)
     return fields
+
+
+def slot_location(slot):
+    return {"id": slot.pk, "position": slot.position, "cabinetId": slot.cabinet_id,
+            "cabinetName": slot.cabinet.name, "towerId": slot.cabinet.tower_id,
+            "towerName": slot.cabinet.tower.name}
+
+
+
+def snapshot_choices(field, queryset):
+    records = list(queryset)
+    choices = [("", field.empty_label)] if field.empty_label is not None else []
+    field.widget.choices = choices + [(record.pk, field.label_from_instance(record)) for record in records]
+    return records

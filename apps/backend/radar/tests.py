@@ -1,14 +1,19 @@
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from threading import Barrier
+from unittest import skipUnless
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
-from django.db import IntegrityError, connection, transaction
-from django.test import Client, TestCase
+from django.db import IntegrityError, connection, connections, transaction
+from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone
 from . import services as s
-from .models import Block, Cabinet, Maintenance, Slot, Status, Tower
+from .models import Block, Cabinet, Maintenance, MaintenanceTower, Slot, State, Status, Tower
 
 
 class InventoryTests(TestCase):
@@ -120,6 +125,32 @@ class InventoryTests(TestCase):
             with self.assertRaises(IntegrityError), transaction.atomic():
                 model.objects.create(**fields)
 
+    def test_maintenance_constraints(self):
+        now = timezone.now()
+        event = s.write_maintenance("Minh", now, now + timedelta(hours=1), "DONE", "", "", [self.tower.pk])
+        for fields in ({"end_time": now}, {"status": "INVALID"}):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                Maintenance.objects.filter(pk=event.pk).update(**fields)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            MaintenanceTower.objects.create(maintenance=event, tower=self.tower)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            MaintenanceTower.objects.create(maintenance=event, tower_id=self.tower.pk + 10000)
+            connection.check_constraints()
+
+    def test_all_maintenance_states_protect_linked_tower(self):
+        block = self.block("A", slot=self.slots[0])
+        now = timezone.now()
+        event = s.write_maintenance("Minh", now, now + timedelta(hours=1), State.SCHEDULED, "", "", [self.tower.pk])
+        for state in State.values:
+            with self.subTest(state=state):
+                s.set_maintenance_status(event.pk, state)
+                with self.assertRaisesMessage(ValidationError, "Đài có lịch bảo trì"):
+                    s.delete_tower(self.tower.pk)
+                block.refresh_from_db()
+                self.assertEqual(block.slot_id, self.slots[0])
+                self.assertEqual(self.cab.slots.count(), 4)
+                self.assertEqual(list(event.towers.values_list("pk", flat=True)), [self.tower.pk])
+
     def test_filters_csrf_and_method(self):
         installed = self.block("Đã lắp", slot=self.slots[0])
         stored = self.block("Dự phòng")
@@ -208,7 +239,6 @@ class WebIntegrationTests(TestCase):
             response = self.client.get("/towers/1/cabinets/new/")
             self.assertEqual(response["Content-Type"], "text/html; charset=utf-8")
             self.assertEqual(b"".join(response.streaming_content), b'<div id="root"></div>')
-            response.close()
             for path in ("/api/towers/1/cabinets/new/", "/api/unknown/", "/static/web/missing.js"):
                 self.assertEqual(self.client.get(path).status_code, 404)
 
@@ -221,3 +251,126 @@ class WebIntegrationTests(TestCase):
         fields = {field["name"]: field for field in response.json()["props"]["fields"]}
         self.assertEqual(fields["name"]["value"], "Thử")
         self.assertTrue(fields["status"]["errors"])
+
+        working = Status.objects.get(classification="WORKING")
+        valid = {"name": "Thử", "status": working.pk, "csrfmiddlewaretoken": token}
+        self.assertEqual(client.post(path, dict(valid, csrfmiddlewaretoken="wrong")).status_code, 403)
+        self.assertEqual(client.post(path, valid, HTTP_ORIGIN="http://other.test").status_code, 403)
+        self.assertEqual(client.put(path, HTTP_X_CSRFTOKEN=token).status_code, 405)
+        self.assertFalse(Block.objects.filter(name="Thử").exists())
+        saved = client.post(path, valid, HTTP_ORIGIN="http://testserver")
+        self.assertEqual((saved.status_code, saved.json()["redirectTo"]), (200, "/blocks/"))
+
+    def test_slot_context_matches_choices_and_stale_post_preserves_expected(self):
+        tower = s.write_tower("Đài trùng tên")
+        other_tower = s.write_tower(tower.name)
+        cabinet = s.create_cabinet(tower.pk, "Tủ A", 2)
+        other_cabinet = s.create_cabinet(other_tower.pk, cabinet.name, 2)
+        source, _ = cabinet.slots.all()
+        working = Status.objects.get(classification="WORKING")
+        old = s.write_block("A", working.pk, slot_id=source.pk)
+        spare = s.write_block("B", working.pk)
+        prefix = f"/api/slots/{source.pk}/"
+
+        def get_form(action):
+            return self.client.get(prefix + action + "/").json()["props"]
+
+        replace = get_form("replace")
+        self.assertEqual(replace["context"]["slot"]["block"]["id"], old.pk)
+        self.assertEqual([str(block["id"]) for block in replace["context"]["spares"]],
+                         [key for field in replace["fields"] if field["name"] == "block"
+                          for key, _ in field["choices"] if key])
+        transfer = get_form("transfer")
+        destinations = transfer["context"]["destinations"]
+        self.assertEqual({d["towerId"] for d in destinations}, {tower.pk, other_tower.pk})
+        self.assertEqual({d["cabinetId"] for d in destinations}, {cabinet.pk, other_cabinet.pk})
+        self.assertNotIn(source.pk, {d["id"] for d in destinations})
+        s.replace(source.pk, old.pk, spare.pk)
+        response = self.client.post(prefix + "replace/", {"expected": old.pk, "block": spare.pk})
+        self.assertEqual(response.status_code, 422)
+        form = response.json()["props"]
+        self.assertEqual(next(f for f in form["fields"] if f["name"] == "expected")["value"], str(old.pk))
+        self.assertTrue(form["context"]["refreshRequired"])
+
+    def test_delete_impact_and_duplicate_name_errors(self):
+        tower = s.write_tower("Đài A")
+        cabinet = s.create_cabinet(tower.pk, "Tủ A", 2)
+        working = Status.objects.get(classification="WORKING")
+        s.write_block("é", working.pk, slot_id=cabinet.slots.first().pk)
+        duplicate = self.client.post("/api/blocks/new/", {"name": " e\u0301 ", "status": working.pk})
+        self.assertEqual(duplicate.status_code, 422)
+        self.assertTrue(next(f for f in duplicate.json()["props"]["fields"] if f["name"] == "name")["errors"])
+
+        path = f"/api/towers/{tower.pk}/delete/"
+        impact = self.client.get(path).json()["props"]["context"]["impact"]
+        self.assertEqual(impact, {"cabinets": 1, "slots": 2, "blocks": 1})
+        now = timezone.now()
+        s.write_maintenance("Minh", now, now + timedelta(hours=1), "DONE", "", "", [tower.pk])
+        blocked = self.client.post(path)
+        self.assertEqual(blocked.status_code, 422)
+        self.assertTrue(blocked.json()["props"]["context"]["blocked"])
+        self.assertEqual(cabinet.slots.count(), 2)
+
+    def test_complete_and_cancel_modes_keep_existing_event_and_inventory(self):
+        ids = [s.write_tower(name).pk for name in ("Đài A", "Đài B")]
+        working = Status.objects.get(classification="WORKING")
+        block = s.write_block("Khối A", working.pk)
+        fields = {"owner_name": "Minh", "towers": ids, "start_time": "2026-12-15T08:30",
+                  "end_time": "2026-12-17T00:00", "status": "SCHEDULED"}
+        created = self.client.post("/api/maintenance/new/", fields)
+        path = "/api" + created.json()["redirectTo"]
+        form = self.client.get(path + "edit/?mode=complete").json()["props"]
+        self.assertEqual(form["context"]["lockedState"], "DONE")
+        response = self.client.post(path + "edit/?mode=complete", dict(fields, status="DONE", result="Đã kiểm tra"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get(path).json()["props"]["statusKey"], "DONE")
+        response = self.client.post(path + "status/?mode=cancel")
+        self.assertEqual(response.status_code, 200)
+        props = self.client.get(path).json()["props"]
+        self.assertEqual((props["statusKey"], props["result"]), ("CANCELLED", "Đã kiểm tra"))
+        self.assertCountEqual(props["towers"], ["Đài A", "Đài B"])
+        self.assertEqual(Maintenance.objects.count(), 1)
+        self.assertEqual(list(Block.objects.values_list("pk", "slot_id", "status_id")), [(block.pk, None, working.pk)])
+
+
+@skipUnless(connection.settings_dict["TEST"]["NAME"], "Run with RADAR_TEST_SQLITE pointing to a disposable file.")
+class FileBackedContentionTests(TransactionTestCase):
+    def test_competing_installs_and_busy_form(self):
+        tower = s.write_tower("Đài kiểm thử")
+        cabinet = s.create_cabinet(tower.pk, "Tủ kiểm thử", 2)
+        first, second = cabinet.slots.all()
+        working = Status.objects.get(classification="WORKING")
+        ids = [s.write_block(name, working.pk).pk for name in ("Dự phòng A", "Dự phòng B")]
+        barrier = Barrier(2)
+
+        def install(block_id):
+            try:
+                barrier.wait(timeout=5)
+                response = Client().post(f"/api/slots/{first.pk}/install/", {"block": block_id})
+                return block_id, response.status_code
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            results = dict(workers.map(install, ids))
+        self.assertCountEqual(results.values(), [200, 422])
+        winner, = [block_id for block_id in ids if results[block_id] == 200]
+        loser, = [block_id for block_id in ids if results[block_id] == 422]
+        self.assertEqual(set(Block.objects.values_list("id", "slot_id", "status_id")),
+                         {(winner, first.pk, working.pk), (loser, None, working.pk)})
+
+        with connection.cursor() as cursor:
+            timeout, = cursor.execute("PRAGMA busy_timeout").fetchone()
+            cursor.execute("PRAGMA busy_timeout = 25")
+        try:
+            with closing(sqlite3.connect(connection.settings_dict["NAME"])) as lock:
+                lock.execute("BEGIN IMMEDIATE")
+                response = self.client.post(f"/api/slots/{second.pk}/install/", {"block": loser})
+                self.assertEqual(response.status_code, 422)
+                form = response.json()["props"]
+                self.assertIn("Cơ sở dữ liệu đang bận", form["errors"][0])
+                self.assertTrue(form["context"]["refreshRequired"])
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute(f"PRAGMA busy_timeout = {timeout}")
+        self.assertIsNone(Block.objects.get(pk=loser).slot_id)
