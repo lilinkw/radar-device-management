@@ -167,7 +167,7 @@ This section summarizes what to design; full business rules remain in `PROJECT_C
 |---|---|---|
 | SCR-01 | Tổng quan | Compact counts: active towers, all physical blocks, working, broken, other. Optional by-label status table. No recent replacements or upcoming maintenance. |
 | SCR-02 | Quản lý khối | Search ID/name, status and location filters (Trong kho default; Đã lắp đặt; Tất cả). Show ID, unique name, status, tower/cabinet/slot location and actions. Edit anywhere; permanently delete stored blocks only. |
-| SCR-03 | Danh sách đài radar | ID, tower name, cabinet count and CRUD actions. No tower-level condition totals or independent status. |
+| SCR-03 | Danh sách đài radar | Responsive tower cards with the tower ID, name, cabinet count and actions. A pale gradient highlights hover and keyboard focus. |
 | SCR-04 | Chi tiết đài radar | All cabinets in physical order, table columns for capacity, working, broken, other, empty and actions; drill into cabinet detail. |
 | SCR-05 | Chi tiết tủ thiết bị | Highest priority. Display all numbered slots, compact condition/capacity summary and appropriate row actions. Empty slot vs. occupied block must be obvious. |
 | SCR-06 | Lịch bảo trì | FullCalendar-compatible monthly grid, previous/next/today, create action, one event per maintenance record, multi-day events, readable status labels. |

@@ -1,4 +1,4 @@
-import {Box, CalendarDays, RadioTower, Server, Tags} from "lucide-react";
+import {Box, CalendarDays, CircleAlert, RadioTower, Server, Tags} from "lucide-react";
 import {AlertDialog} from "radix-ui";
 import {useState} from "react";
 import {Form, Link, useLocation, useNavigate, useNavigation} from "react-router";
@@ -7,7 +7,7 @@ import {IconLabel} from "./components/ui/icon-label";
 import {Button} from "./components/ui/button";
 import {OperationDialog} from "./components/ui/dialog";
 import {DestinationField, SlotSummary, SpareField} from "./slot-fields";
-import {FormLink, Notices} from "./shared";
+import {ColorSwatch, FormLink, Notices} from "./shared";
 
 function Errors({items, id}: {items: string[]; id?: string}) {
   return items.length > 0 && <ul id={id} className="errorlist" role="alert">
@@ -21,6 +21,7 @@ function Field({field}: {field: FieldData}) {
   const errorId = id + "_errors";
   const scalar = typeof value === "string" ? value : "";
   const [selected, setSelected] = useState(Array.isArray(value) ? value : []);
+  const [color, setColor] = useState(/^#[0-9a-f]{6}$/i.test(scalar) ? scalar : "#64748b");
   const a11y = {"aria-invalid": errors.length > 0 || undefined, "aria-describedby": errors.length ? errorId : undefined};
   const props = {name, id, defaultValue: scalar, required, ...a11y};
   const mark = required && <span aria-hidden="true"> *</span>;
@@ -34,9 +35,11 @@ function Field({field}: {field: FieldData}) {
   return <div className={`field field-${name}`}><label htmlFor={id}>{label}{mark}</label>
     {type === "select" ? <select {...props}>{choices.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
       : type === "textarea" ? <textarea {...props} rows={2} placeholder={name === "result" ? "Nhập kết quả bảo trì" : undefined}/>
-      : <input {...props} type={type === "color" ? "text" : type}
-          maxLength={type === "color" ? 7 : field.maxLength ?? undefined}
-          pattern={type === "color" ? "#[0-9A-Fa-f]{6}" : undefined} min={field.min ?? undefined}/>}
+      : type === "color" ? <div className="color-field">
+          <input {...props} defaultValue={undefined} type="color" value={color} onInput={event => setColor(event.currentTarget.value)}/>
+          <span aria-hidden="true">{color.toUpperCase()}</span>
+        </div>
+      : <input {...props} type={type} maxLength={field.maxLength ?? undefined} min={field.min ?? undefined}/>}
     <Errors items={errors} id={errorId}/>
   </div>;
 }
@@ -92,10 +95,13 @@ export function Editor({title, note, csrf, fields, errors, back, context, from, 
   const returnTo = calendarParent && back !== "/maintenance/" ? back + "?from=/maintenance/" : from ?? back;
   const confirmation = context?.confirmation ?? false;
   const noSpare = context?.spares?.length === 0;
-  const icon = noSpare ? undefined : editorIcons[area as keyof typeof editorIcons];
+  const slot = context?.slot;
+  const icon = noSpare || context?.blocked ? CircleAlert
+    : slot ? Server : editorIcons[area as keyof typeof editorIcons];
+  const tone = noSpare || context?.blocked || action === "remove" || mode === "cancel" ? "amber"
+    : confirmation ? "red" : slot || ["towers", "cabinets", "statuses"].includes(area) ? "plum" : "blue";
   const noCandidates = noSpare || context?.destinations?.length === 0;
   const unavailable = context?.blocked || context?.refreshRequired || noCandidates;
-  const slot = context?.slot;
   const position = String(slot?.position ?? "").padStart(2, "0");
   const copy = slot ? slotCopy[action] : actionCopy[`${area}/${action}`];
   let [heading, submitLabel] = copy ?? [title, confirmation ? "Xác nhận" : "Lưu"];
@@ -123,6 +129,7 @@ export function Editor({title, note, csrf, fields, errors, back, context, from, 
     if (area === "towers" && record) heading = context?.blocked ? `Không thể xóa ${record}` : `Xóa ${record}?`;
     if (area === "cabinets" && record) heading = `Xóa ${record.split(" / ").at(-1)}?`;
   }
+  if (description === heading) description = "";
   submitLabel = context?.submitLabel ?? submitLabel;
 
   const close = () => {
@@ -135,10 +142,17 @@ export function Editor({title, note, csrf, fields, errors, back, context, from, 
     : <Button asChild variant="outline"><Link to={returnTo}>{cancelLabel}</Link></Button>;
 
   const body = <Form method="post" action={pathname + search} className="editor"
+    onInput={event => {
+      const input = event.target;
+      if (statusColor && input instanceof HTMLInputElement && input.name === "color") {
+        const color = input.value;
+        setPreview(previous => ({...previous, color}));
+      }
+    }}
     onChange={event => {
       const input = event.target;
       if (statusColor && (input instanceof HTMLInputElement || input instanceof HTMLSelectElement)) {
-        if (["name", "color", "classification"].includes(input.name)) setPreview(prev => ({...prev, [input.name]: input.value}));
+        if (["name", "classification"].includes(input.name)) setPreview(prev => ({...prev, [input.name]: input.value}));
       }
     }}
     onSubmit={event => { if (saving || unavailable || (context?.spares && !blockChoice)) event.preventDefault(); }}>
@@ -181,7 +195,10 @@ export function Editor({title, note, csrf, fields, errors, back, context, from, 
           : field.name === "capacity" ? (action === "resize" ? "Sức chứa mới" : "Sức chứa")
           : field.name === "description" ? "Mô tả"
           : field.name === "result" && completing ? "Kết quả bảo trì" : field.label;
-        return <Field key={field.name} field={{...field, label}}/>;
+        const errors = field.name === "name" && (area === "blocks" || area === "slots")
+          ? field.errors.map(error => error === "Tên này đã được sử dụng." ? "Tên khối đã tồn tại. Vui lòng nhập tên khác." : error)
+          : field.errors;
+        return <Field key={field.name} field={{...field, label, errors}}/>;
       })}
       {!noSpare && action === "install" && <div className="editor-callout">
         <strong>Chỉ chọn khối thuộc phân loại Hoạt động</strong><p>Kiểm tra tương thích của khối với tủ trước khi xác nhận.</p>
@@ -196,8 +213,8 @@ export function Editor({title, note, csrf, fields, errors, back, context, from, 
         <strong>Trạng thái sau khi lưu</strong><p>Hoàn thành. Lịch tiếp tục hiển thị trên tháng.</p>
       </div>}
       {statusColor && <div className="status-preview"><small>Xem trước</small>
-        <span className={`status-pill ${preview.classification.toLowerCase()}`}>
-          <span className="dot" aria-hidden="true" style={{background: /^#[0-9a-f]{6}$/i.test(preview.color) ? preview.color : undefined}}/>
+        <span className="status-pill" data-tone={preview.classification.toLowerCase()}>
+          <ColorSwatch color={preview.color}/>
           {preview.name.trim() || "Tên trạng thái"}
         </span>
       </div>}
@@ -215,9 +232,10 @@ export function Editor({title, note, csrf, fields, errors, back, context, from, 
     </div>
   </Form>;
 
-  return from ? <OperationDialog icon={icon} destructive={confirmation} title={heading} description={description} saving={saving} close={close}
-    width={completing ? "detail" : maintenance ? "wide" : "form"}>{body}</OperationDialog>
-    : <section className={`panel detail-panel ${maintenance && !completing ? "wide" : ""}`}>
-      <h1 tabIndex={-1}>{icon ? <IconLabel icon={icon} heading>{heading}</IconLabel> : heading}</h1><Notices/>{description && <p className="muted">{description}</p>}{body}
+  const width = completing ? "detail" : maintenance ? "wide" : slot || ["resize", "transfer"].includes(action) ? "compact" : "form";
+  return from ? <OperationDialog icon={icon} tone={tone} destructive={confirmation}
+    title={heading} description={description} saving={saving} close={close} width={width}>{body}</OperationDialog>
+    : <section className={`panel detail-panel ${confirmation ? "compact" : width}`}>
+      <h1 tabIndex={-1}>{icon ? <IconLabel icon={icon} tone={tone} heading>{heading}</IconLabel> : heading}</h1><Notices/>{description && <p className="muted">{description}</p>}{body}
     </section>;
 }

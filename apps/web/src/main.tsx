@@ -1,5 +1,5 @@
 import {lazy, Suspense, useEffect} from "react";
-import {Box, CalendarDays, LayoutDashboard, RadioTower, Tags} from "lucide-react";
+import {Box, CalendarDays, ChevronRight, LayoutDashboard, Radar, RadioTower, Tags} from "lucide-react";
 import {createRoot} from "react-dom/client";
 import {
   createBrowserRouter, isRouteErrorResponse, Link, Outlet,
@@ -35,7 +35,8 @@ function Layout() {
   const nested = parent?.screen === "cabinet" || parent?.screen === "tower";
   return <><a className="skip-link sr-only focus:not-sr-only" href="#main">Đến nội dung chính</a>
     <aside className="sidebar"><div className="identity">
-      <div>Quản lý thiết bị<small>và bảo trì đài radar</small></div>
+      <span className="brand-mark"><Radar size={24} aria-hidden="true"/></span>
+      <div><strong>Radar</strong><small>Thiết bị và bảo trì</small></div>
     </div>
     <nav aria-label="Điều hướng chính">{navigation.map(([slug, text, Icon]) =>
       <Link key={slug} to={slug ? "/" + slug + "/" : "/"} aria-current={active === slug ? "page" : undefined}>
@@ -45,9 +46,9 @@ function Layout() {
     </aside><div className="workspace">
       <div className="topbar"><nav aria-label="Đường dẫn">
         {nested ? <Link to="/towers/">{label}</Link> : <span aria-current="page">{label}</span>}
-        {parent?.screen === "cabinet" && <><span aria-hidden="true">/</span>
+        {parent?.screen === "cabinet" && <><ChevronRight size={13} aria-hidden="true"/>
           <Link to={`/towers/${parent.props.towerId}/`}>{parent.props.towerName}</Link></>}
-        {nested && <><span aria-hidden="true">/</span><span aria-current="page">{parent.props.name}</span></>}
+        {nested && <><ChevronRight size={13} aria-hidden="true"/><span aria-current="page">{parent.props.name}</span></>}
       </nav></div>
       <main id="main" tabIndex={-1}><Outlet/></main>
     </div></>;
@@ -62,7 +63,7 @@ function PageBody({page, from, returnedBlock, replacedSlot}: {page: Exclude<Page
     case "tower": return <Tower {...page.props}/>;
     case "cabinet": return <Cabinet {...page.props} returnedBlock={returnedBlock} replacedSlot={replacedSlot}/>;
     case "event": return <Event {...page.props} from={from}/>;
-    case "maintenance": return <Suspense fallback={<p role="status">Đang tải lịch…</p>}><Calendar/></Suspense>;
+    case "maintenance": return <Suspense fallback={<Loading label="Đang tải lịch bảo trì…"/>}><Calendar/></Suspense>;
   }
 }
 
@@ -88,13 +89,32 @@ function Screen() {
 
 function RouteError() {
   const error = useRouteError();
-  if (isRouteErrorResponse(error) && error.status === 404) return <h1>Không tìm thấy trang</h1>;
-  return <><h1>Không thể xử lý yêu cầu</h1>
+  if (isRouteErrorResponse(error) && error.status === 404) return <MissingRecord/>;
+  return <section className="panel detail-panel route-message"><h1 tabIndex={-1}>Không thể xử lý yêu cầu</h1>
     <p role="alert">{isRouteErrorResponse(error) && error.status === 403
       ? "Phiên xác thực biểu mẫu đã hết hạn. Vui lòng tải lại."
       : error instanceof TypeError ? "Không thể kết nối với máy chủ."
       : error instanceof Error ? error.message : "Máy chủ không thể xử lý yêu cầu."}</p>
-    <Button type="button" onClick={() => window.location.reload()}>Tải lại trang</Button></>;
+    <Button type="button" onClick={() => window.location.reload()}>Tải lại trang</Button></section>;
+}
+
+function MissingRecord() {
+  const section = useLocation().pathname.split("/")[1];
+  const destination = ["cabinets", "slots"].includes(section) ? "towers" : section;
+  const item = navigation.find(([slug]) => slug === destination);
+  return <section className="panel detail-panel route-message">
+    <h1 tabIndex={-1}>Không tìm thấy bản ghi</h1>
+    <p>Bản ghi có thể đã bị xóa hoặc đường dẫn đã thay đổi.</p>
+    <Button asChild variant="outline"><Link to={item?.[0] ? `/${item[0]}/` : "/"}>
+      {item?.[0] ? "Về danh sách" : "Về Tổng quan"}
+    </Link></Button>
+  </section>;
+}
+
+function Loading({label}: {label: string}) {
+  return <section className="panel loading-panel" aria-busy="true">
+    <p role="status">{label}</p><div className="skeleton-rows" aria-hidden="true"><span/><span/><span/></div>
+  </section>;
 }
 
 function screen(path: string, form = false) {
@@ -113,7 +133,7 @@ const forms = [
 const router = createBrowserRouter([{
   path: "/",
   Component: Layout,
-  hydrateFallbackElement: <main aria-busy="true">Đang tải…</main>,
+  hydrateFallbackElement: <main className="initial-loading"><Loading label="Đang tải…"/></main>,
   children: [{
     ErrorBoundary: RouteError,
     children: [
@@ -121,7 +141,7 @@ const router = createBrowserRouter([{
       screen("maintenance"),
       screen("maintenance/:id"),
       ...forms.map(path => screen(path, true)),
-      {path: "*", element: <h1>Không tìm thấy trang</h1>},
+      {path: "*", element: <MissingRecord/>},
     ],
   }],
 }]);

@@ -1,31 +1,35 @@
 # Đặc tả UI/UX quản lý thiết bị và bảo trì đài radar
 
-**Phạm vi:** MVP 5 ngày · **Ngôn ngữ giao diện:** tiếng Việt · **Ngày:** 04/12/2026
+**Phạm vi:** MVP 5 ngày · **Ngôn ngữ giao diện:** tiếng Việt · **Cập nhật:** 10/12/2026
 
-- [Thiết kế Figma có thể chỉnh sửa](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=6-2010) · [Nền tảng thiết kế](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=2-108) · [Thành phần Button](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=2-63)
-- Prototype: [FLW-01 Kiểm kê và bảo trì](https://www.figma.com/proto/adkddEznNmfpPhQwkiNrOW?node-id=4-2&starting-point-node-id=4%3A2&scaling=scale-down), [FLW-02 Chuyển và tháo khối](https://www.figma.com/proto/adkddEznNmfpPhQwkiNrOW?node-id=4-1919&starting-point-node-id=4%3A1919&scaling=scale-down), [FLW-03 Bảo trì nhiều đài](https://www.figma.com/proto/adkddEznNmfpPhQwkiNrOW?node-id=5-622&starting-point-node-id=5%3A622&scaling=scale-down)
+- [Chín màn hình chính](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=3-35) · [Hộp thoại thao tác](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=8-141) · [Biểu mẫu và kết quả bảo trì](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=8-142)
+- [Thành phần dùng chung](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=3-36) · [Trạng thái điều khiển](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=11-456) · [Phản hồi và lỗi](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=10-236) · [Trạng thái màn hình](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=10-609)
+- Prototype gồm [duyệt màn hình](https://www.figma.com/proto/hjDNmnCZXK1sddvKKwLBz0?node-id=3-93&starting-point-node-id=3%3A93&scaling=scale-down), [chuyển và tháo khối](https://www.figma.com/proto/hjDNmnCZXK1sddvKKwLBz0?node-id=10-915&starting-point-node-id=10%3A915&scaling=scale-down) và [tạo và xử lý lịch bảo trì](https://www.figma.com/proto/hjDNmnCZXK1sddvKKwLBz0?node-id=3-595&starting-point-node-id=3%3A595&scaling=scale-down)
+- [Thiết kế Figma ban đầu và các luồng đối chiếu](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=6-2010)
 - [Bối cảnh nghiệp vụ](PROJECT_CONTEXT.md), [định hướng thiết kế](DESIGN_DIRECTION.md), [thiết kế kỹ thuật v0.3](TECHNICAL_DESIGN.md)
 
-`PROJECT_CONTEXT.md` quyết định phạm vi và nghiệp vụ. `DESIGN_DIRECTION.md` quyết định UI và stack đích. `TECHNICAL_DESIGN.md` §0.2 quy định API hiện có cần giữ khi chuyển giao diện. Các khung Figma đã duyệt là chuẩn cho bố cục, thứ tự cột, vị trí nút và nội dung hiển thị. Phần đặc tả viết bổ sung hành vi, khả năng truy cập và yêu cầu chạy offline.
+`PROJECT_CONTEXT.md` là chuẩn nghiệp vụ. `DESIGN_DIRECTION.md` quy định nền tảng triển khai. Dùng bảng màu, bố cục và thành phần trong đặc tả này cùng Figma đã duyệt khi triển khai giao diện. `TECHNICAL_DESIGN.md` §0.2 quy định hợp đồng API hiện hành. Các màn hình dùng dữ liệu minh họa.
 
 ## 1. Kiến trúc thông tin
 
 | Điều hướng | Đường dẫn React | Màn hình và thành phần |
 | --- | --- | --- |
-| Tổng quan | `/` | [SCR-01](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=4-2). Card gọn cho số đài đang quản lý, tổng khối và ba phân loại trên kho lẫn các tủ. Table phân bố theo nhãn. |
-| Quản lý khối | `/blocks/` | [SCR-02](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=4-79). Input tìm mã/tên, Select trạng thái và ba nút vị trí Trong kho mặc định / Đã lắp đặt / Tất cả. Table gồm mã, tên, Badge trạng thái, vị trí, thao tác. Khối đã lắp hiện đài / tủ / vị trí. |
-| Quản lý đài radar | `/towers/` → `/towers/{id}/` → `/cabinets/{id}/` | [SCR-03](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=4-789), [SCR-04A](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=4-933), [SCR-05D](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=4-1919). Danh sách đài chỉ có mã, tên, số tủ và thao tác. Chi tiết đài hiện toàn bộ tủ theo `display_order`; sức chứa, hoạt động, hỏng, khác và trống. Chi tiết tủ hiện mọi vị trí theo số thứ tự, khối, mã, trạng thái và thao tác. |
-| Quản lý bảo trì | `/maintenance/` → `/maintenance/{id}/` | [SCR-06](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=5-474) lịch tháng FullCalendar. [SCR-07](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=5-2026) tạo/chỉnh sửa; [SCR-08](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=5-2172) chi tiết, hoàn thành, hủy. |
-| Quản lý trạng thái | `/statuses/` | [SCR-09](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=5-1378) gồm tên, phân loại, màu, số khối, cờ Mặc định và thao tác. |
+| Tổng quan | `/` | [SCR-01](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=3-93). Dải tiêu đề xanh đậm có họa tiết radar và nút Mở kho khối. Năm thẻ chỉ số cho số đài, tổng khối và ba phân loại trên kho lẫn các tủ. Bảng phân bố theo nhãn có biểu đồ vòng theo phân loại. |
+| Quản lý khối | `/blocks/` | [SCR-02](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=3-237). Input tìm mã/tên, Select trạng thái và ba nút vị trí Trong kho mặc định / Đã lắp đặt / Tất cả. Table gồm mã, tên, Badge trạng thái, vị trí, thao tác. Khối đã lắp hiện đài / tủ / vị trí. |
+| Quản lý đài radar | `/towers/` → `/towers/{id}/` → `/cabinets/{id}/` | [SCR-03](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=7-88), [SCR-04](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=7-199), [SCR-05A](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=3-373). Mỗi đài có một thẻ lớn hiển thị mã, tên, số tủ, Xem chi tiết, Chỉnh sửa và Xóa. Chi tiết đài hiện toàn bộ tủ theo `display_order` cùng sức chứa và số vị trí theo trạng thái. Chi tiết tủ hiện mọi vị trí theo số thứ tự, khối, mã, trạng thái và thao tác. |
+| Quản lý bảo trì | `/maintenance/` → `/maintenance/{id}/` | [SCR-06](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=3-595) lịch tháng FullCalendar. [SCR-07](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=7-294) tạo/chỉnh sửa; [SCR-08](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=7-403) chi tiết, hoàn thành, hủy. |
+| Quản lý trạng thái | `/statuses/` | [SCR-09](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=7-489) gồm tên, phân loại, màu, số khối, cờ Mặc định và thao tác. |
 
-Sidebar cố định khoảng 240 px, Breadcrumb trong header 60 px, kèm tiêu đề trang và hành động chính. Duy trì bộ lọc trong URL khi quay lại danh sách. Đặt các thao tác phụ hoặc phá hủy trong DropdownMenu khi hàng thao tác thiếu chỗ. Kiểm tra 1440 × 900, 1366 × 768, chiều rộng 1280 và 1920 × 1080. Tại cửa sổ hẹp giảm lề nội dung xuống 16 px, co cột văn bản hoặc cuộn ngang vùng bảng. Hộp thoại cao cuộn phần thân và giữ chân nút truy cập được. Thiết kế ưu tiên máy tính.
+Ở khung 1440 × 900, sidebar xanh đậm rộng 232 px, header cao 61 px, lề nội dung 30 px. Mục đang chọn có nền xanh sáng hơn, vạch trái và chữ đậm. Breadcrumb giữ thứ bậc đài → tủ. Đặt một thao tác chính theo ngữ cảnh cạnh tiêu đề, rồi đến bộ lọc, chỉ số hoặc dữ liệu. Duy trì bộ lọc trong URL khi quay lại danh sách. Khi thiếu chỗ, đưa thao tác phụ hoặc phá hủy vào DropdownMenu có tên rõ ràng. Kiểm tra thêm 1366 × 768, chiều rộng 1280 và 1920 × 1080. Tại cửa sổ hẹp giảm lề nội dung xuống 16 px và cuộn ngang trong vùng bảng hoặc lịch. Hộp thoại cao cuộn phần thân và giữ các nút chân hộp thoại truy cập được.
+
+Danh sách đài rộng có ba cột thẻ. Lưới chuyển thành hai cột khi vùng nội dung rộng tối đa 960 px và một cột khi rộng tối đa 635 px. Thẻ cao tối thiểu 254 px, có tên 23 px và số tủ 29 px. Bấm thân thẻ hoặc dùng liên kết **Xem chi tiết** để mở đài. **Chỉnh sửa** và **Xóa** mở hộp thoại riêng. Rê chuột làm hiện nền chuyển từ trắng sang xanh và tím nhạt, cùng bóng nhẹ. Focus bàn phím dùng cùng nền và có vòng focus rõ ràng. Chế độ giảm chuyển động giữ các chỉ báo màu và tắt chuyển động.
 
 ## 2. Luồng thao tác
 
 ### FLW-01 · Trình diễn kiểm kê và bảo trì
 
 1. Tổng quan → **Mở kho khối** → **Thêm khối** → thêm Khối RF-01 đang hoạt động. Kho mặc định hiển thị bản ghi mới.
-2. **Quản lý đài radar** → **Thêm đài radar** → nhập Đài radar Bắc → **Xem** → **Thêm tủ**, tạo Tủ A01 với 6 vị trí → **Xem vị trí**.
+2. **Quản lý đài radar** → **Thêm đài radar** → nhập Đài radar Bắc → mở chi tiết đài → **Thêm tủ**, tạo Tủ A01 với 6 vị trí → **Xem vị trí**.
 3. **Thêm khối mới** tại vị trí 02 → ghi nhận Khối nguồn A01 đang hỏng. **Lắp từ kho** tại vị trí 01 → lắp Khối RF-01. **Cập nhật trạng thái** → Hỏng. Vị trí 01 vẫn có khối.
 4. **Thay thế** ở vị trí 01 → chọn Khối RF-02 đang hoạt động → **Xác nhận thay thế**. Khối RF-01 về kho, vẫn hỏng. **Kiểm tra khối về kho** → kiểm tra tên/vị trí/trạng thái → **Đối chiếu tổng kiểm kê**.
 5. **Mở lịch bảo trì** → **Tạo lịch bảo trì** cho Đài radar Bắc và Đài radar Nam, do Nguyễn Minh An phụ trách, từ 15/12/2026 08:30 đến 17/12/2026 16:00. **Lưu lịch bảo trì**, sau đó bấm sự kiện → **Hoàn thành** → **Lưu kết quả** → mở lại sự kiện đã hoàn thành và đọc kết quả.
@@ -39,9 +43,9 @@ Sidebar cố định khoảng 240 px, Breadcrumb trong header 60 px, kèm tiêu 
 | Đổi RF-01 sang Hỏng | 3 | 2 | 1 | 3 | 1 | 5 |
 | Thay RF-01 bằng RF-02 | 3 | 2 | 1 | 3 | 1 | 5 |
 
-FLW-02: tại SCR-05D, **Chuyển khối** từ 01 đến 03 hoặc **Tháo về kho** ở vị trí 02. Đây là hai nhánh độc lập sau thay thế. Tiêu chí: vị trí nguồn trống sau chuyển, khối tháo giữ nguyên trạng thái, tổng vẫn bằng 5.
+FLW-02: tại [SCR-05D](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=10-915), **Chuyển khối** từ 01 đến 03 hoặc **Tháo về kho** ở vị trí 02. Đây là hai nhánh độc lập sau thay thế. Tiêu chí: vị trí nguồn trống sau chuyển, khối tháo giữ nguyên trạng thái, tổng vẫn bằng 5.
 
-FLW-03: chỉnh sửa/đổi lịch bằng form đầy đủ, xem [lịch sau đổi](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=8-1054), hủy bằng AlertDialog và giữ sự kiện trong lịch. Khi ghi nhận hồi cứu, chọn `DONE` ngay trong form tạo, có thể nhập kết quả thủ công ngay lúc tạo. Thử từng nhánh từ mốc lịch đã tạo.
+FLW-03: chỉnh sửa/đổi lịch bằng form đầy đủ, xem [lịch sau đổi](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=10-2219), hủy bằng AlertDialog và giữ sự kiện trong lịch. Khi ghi nhận hồi cứu, chọn `DONE` ngay trong form tạo, có thể nhập kết quả thủ công ngay lúc tạo. Thử từng nhánh từ mốc lịch đã tạo.
 
 ## 3. Danh mục thao tác và quy tắc
 
@@ -62,7 +66,7 @@ FLW-03: chỉnh sửa/đổi lịch bằng form đầy đủ, xem [lịch sau đ
 
 **Quy tắc hiển thị.** `WORKING`, `BROKEN`, `OTHER` lần lượt hiện Hoạt động, Hỏng, Khác trong bộ chọn phân loại; cột trạng thái hiện tên nhãn cấu hình. Ô trống dùng chữ **Trống** và dấu gạch ở cột tên/mã. Tổng vật lý = trong kho + đã lắp = hoạt động + hỏng + khác. Sức chứa = các vị trí có khối + các vị trí trống. Chỉ tạo hoặc xóa bản ghi khối làm đổi tổng vật lý.
 
-**Lịch tháng.** Dùng FullCalendar React `dayGridMonth`, locale `vi` đóng gói cục bộ, nút tháng trước/sau và Hôm nay. Một sự kiện cho mỗi mã bảo trì dù có nhiều đài, hỗ trợ nhiều ngày/timed và cùng một chi tiết khi bấm bất kỳ đoạn hiển thị nào. Màu và nhãn: `SCHEDULED` Đã lên lịch/xanh lam, `IN_PROGRESS` Đang thực hiện/hổ phách, `DONE` Hoàn thành/xanh lá, `CANCELLED` Đã hủy/xám. Giữ cả sự kiện đã hoàn thành/đã hủy. Dùng `dd/MM/yyyy`, `HH:mm`, múi giờ `Asia/Ho_Chi_Minh` trên máy demo do cấu hình `timeZone="local"` hiện tại. Dùng dữ liệu ISO nhận từ feed cho lịch; không diễn giải lại chuỗi ngày định dạng trong payload chi tiết. Giữ quy ước thời điểm kết thúc loại trừ của FullCalendar, kiểm thử sự kiện qua nửa đêm.
+**Lịch tháng.** Dùng FullCalendar React `dayGridMonth`, locale `vi` đóng gói cục bộ, nút tháng trước/sau và Hôm nay. Một sự kiện cho mỗi mã bảo trì dù có nhiều đài, hỗ trợ nhiều ngày/timed và cùng một chi tiết khi bấm bất kỳ đoạn hiển thị nào. Mỗi sự kiện hiển thị giờ (nếu có), nhãn trạng thái và tên. Dải màu bên trái và chú giải dùng cùng ngữ nghĩa: `SCHEDULED` Đã lên lịch/xanh lam, `IN_PROGRESS` Đang thực hiện/hổ phách, `DONE` Hoàn thành/xanh lá, `CANCELLED` Đã hủy/xám. Ô hôm nay có nền xanh nhạt và số ngày trong vòng xanh đậm. Giữ cả sự kiện đã hoàn thành/đã hủy. Dùng `dd/MM/yyyy`, `HH:mm`, múi giờ `Asia/Ho_Chi_Minh` trên máy demo do cấu hình `timeZone="local"` hiện tại. Dùng dữ liệu ISO nhận từ feed cho lịch; không diễn giải lại chuỗi ngày định dạng trong payload chi tiết. Giữ quy ước thời điểm kết thúc loại trừ của FullCalendar, kiểm thử sự kiện qua nửa đêm.
 
 ## 4. Ánh xạ API đang chạy
 
@@ -96,12 +100,36 @@ Các đường dẫn dưới đây tương đối với `/api`, có dấu `/` cu
 | CMP-02 Badge | Badge có nhãn, biến thể tình trạng và lịch. Dùng swatch màu tùy chỉnh với văn bản trung tính dễ đọc. |
 | CMP-03 Input | Input, Field, Label, Select, Textarea và native date/time hoặc color input. Nhãn luôn hiện; `aria-invalid` và `aria-describedby` nối lỗi và trợ giúp. Khoảng cách trường 16 px. |
 | CMP-04 SidebarMenuButton | Sidebar, SidebarInset, Breadcrumb và Separator; active có nền và chữ, thêm `aria-current="page"`. |
-| CMP-05 Card | Card chỉ số nhỏ, số tabular. Table shadcn cơ bản; TanStack Table chỉ khi có nhu cầu rõ. |
+| CMP-05 Card | Nền nhạt và dải màu trên cùng theo ngữ nghĩa. Số tabular, cùng đường chân chữ giữa các thẻ. Bảng có tiêu đề nền xanh nhạt và hàng xen kẽ nhẹ. Tô nền hồng nhạt và vạch trái cho vị trí chứa khối hỏng, kèm nhãn Hỏng. |
 | CMP-06 Checkbox và CMP-07 Textarea | Danh sách nhiều đài với hai trạng thái chọn; trường văn bản nhiều dòng cho mô tả và kết quả. |
-| [CMP-08 Biểu tượng Lucide](https://www.figma.com/design/adkddEznNmfpPhQwkiNrOW?node-id=20-1145) | Điều hướng và tiêu đề dùng biểu tượng 20 px. Tiêu đề trang và hộp thoại đặt biểu tượng trong nền accent 32 px. Hàng dữ liệu dùng biểu tượng 16 px cạnh tên hoặc vị trí. Giữ nhãn tiếng Việt và ẩn biểu tượng trang trí khỏi trình đọc màn hình. |
+| CMP-08 Biểu tượng Lucide | Điều hướng và tiêu đề dùng biểu tượng 20 px. Tiêu đề trang và hộp thoại đặt biểu tượng trong nền accent 32 px. Hàng dữ liệu dùng biểu tượng 16 px cạnh tên hoặc vị trí. Giữ nhãn tiếng Việt và ẩn biểu tượng trang trí khỏi trình đọc màn hình. |
+| [CMP-09 Thẻ đài radar](https://www.figma.com/design/hjDNmnCZXK1sddvKKwLBz0?node-id=11-456) | Thẻ danh sách có biểu tượng tím, mã đài, tên, số tủ và nút thao tác. Có mẫu mặc định, rê chuột và focus bàn phím. |
 | Mẫu thao tác | Dialog 560 px, AlertDialog và hộp thoại thao tác tủ 440 px, chi tiết và hoàn thành bảo trì 600 px, tạo/chỉnh sửa bảo trì 680 px. Hộp thoại tìm và chọn khối hoạt động, Checkbox cho nhiều đài. Hiện lỗi tại trường hoặc đầu biểu mẫu. Chỉ hiện thông báo xác nhận sau khi API lưu thành công. |
 
-**Tokens.** `background #F8FAFC`, `foreground #0F172A`, `card/popover #FFFFFF`, `primary #1D4ED8`, `primary-foreground #FFFFFF`, hover `#1E40AF`, `muted/secondary #F1F5F9`, `muted-foreground #64748B`, `accent #EFF6FF`, `accent-foreground #1E40AF`, `border #E2E8F0`, `input #7C899B`, `ring #2563EB`, `destructive #DC2626`. Working `#DCFCE7/#166534`, broken `#FEE2E2/#991B1B`, other `#F1F5F9/#475569`, scheduled `#DBEAFE/#1E40AF`, in progress `#FEF3C7/#92400E` theo thứ tự nền/chữ. Lưới 4 px; lề 24, gap 20–24, hàng bảng từ 48, điều khiển 38, bo 6/8/12. Dùng CSS variables shadcn/Tailwind `bg-background`, `text-foreground`, `border-border`, `focus-visible:ring-ring`. Figma dùng Inter để minh họa kiểu chữ tiếng Việt. Ứng dụng dùng system font cục bộ: `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif`; kiểm dấu và chiều cao dòng trên máy demo. Cỡ/line-height: 24/32 tiêu đề trang, 18/28 mục và dialog, 28/36 số liệu, 14/20 văn bản/nhãn, 12/16 hỗ trợ/Badge.
+**Màu giao diện.** Ánh xạ vào biến ngữ nghĩa của shadcn/Tailwind và bộ biến **Radar · Màu giao diện** trong Figma.
+
+| Vai trò | Giá trị |
+| --- | --- |
+| Nền trang / nền bảng và hộp thoại / chữ | `#F2F5FC` / `#FFFFFF` / `#14233D` |
+| Chữ phụ / đầu bảng / hàng xen kẽ | `#4E5F79` / `#EEF3FD` / `#F8FAFF` |
+| Viền phân cách / viền điều khiển | `#D9E2F0` / `#8493AC` |
+| Nút chính / rê chuột / chữ trên nút chính / vòng focus | `#2348CD` / `#1E3DAD` / `#FFFFFF` / `#254CD9` |
+| Sidebar / chữ / mục đang chọn / vạch mục đang chọn | `#111F3A` / `#C6D3ED` / `#2B3D6E` / `#9DB5FF` |
+| Dải tiêu đề Tổng quan / chữ phụ trên dải | `#142650` → `#263F99` / `#DCE6FF` |
+| Thao tác phá hủy nhẹ / chữ / xác nhận phá hủy / chữ xác nhận | `#FFE9EC` / `#962642` / `#962642` / `#FFFFFF` |
+
+| Ngữ nghĩa | Nền | Chữ | Điểm nhấn |
+| --- | --- | --- | --- |
+| Xanh lam · Tổng khối, sức chứa, đã lên lịch | `#E8F0FF` | `#223F9C` | `#315CDD` |
+| Tím · Đài radar, biểu tượng tủ và quản lý trạng thái | `#F1EAFE` | `#553197` | `#7945C8` |
+| Xanh lá · Hoạt động, hoàn thành, xác nhận thành công | `#E0F5EB` | `#125539` | `#148054` |
+| Hồng đỏ · Hỏng, lỗi và cảnh báo phá hủy | `#FFE9EC` | `#962642` | `#C44763` |
+| Hổ phách · Đang thực hiện, cảnh báo và điều kiện chưa đạt | `#FFF1D7` | `#784200` | `#A45D14` |
+| Xanh xám · Khác, trống, đã hủy | `#ECF0F7` | `#445575` | `#7083A8` |
+
+Nhãn và biểu tượng phân biệt **Trống** với trạng thái **Khác** và **Đã hủy** dù dùng chung nền. Màu do người dùng cấu hình hiển thị bằng chấm màu riêng, cùng tên nhãn và cặp nền/chữ theo phân loại. Bảng và biểu đồ Tổng quan cùng lấy dữ liệu phân loại từ máy chủ. Khi tổng bằng 0, biểu đồ vòng trung tính hiển thị 0 và bảng vẫn hiển thị số đếm thực tế.
+
+**Kích thước và kiểu chữ.** Figma dùng Inter. Ứng dụng dùng font hệ thống cục bộ `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif` và kiểm dấu tiếng Việt trên máy demo. Tỷ lệ desktop theo px gồm 38/46 cho tiêu đề Tổng quan, 30/38 cho tiêu đề trang, 17/25 cho mục, 31/38 cho số liệu, 14/20 cho nội dung, và 12/17 cho nhãn. Điều khiển cấp trang cao 44 px, nút trong hàng 32–34 px, hàng dữ liệu khoảng 51–58 px. Dùng bo 6–8 px cho nhãn/nút, 12 px cho thẻ/bảng và 14 px cho dải Tổng quan. Dùng CSS variables shadcn/Tailwind, chẳng hạn `bg-background`, `text-foreground`, `border-border` và `focus-visible:ring-ring`.
 
 ## 6. Trạng thái tương tác, lỗi và khả năng tiếp cận
 
@@ -124,7 +152,7 @@ Sử dụng các phần tử có ngữ nghĩa (tiêu đề, `table`, `th`, label
 | D1 | Chờ quyết định về nhật ký thay thế và thống kê thay gần đây. Mốc hiện tại hỗ trợ thay thế đầy đủ và bỏ các giao diện/đếm này. Phương án bảng nhật ký nhẹ vẫn mở. |
 | D2 | Chờ phê duyệt lưu trữ đài có lịch sử hoặc phương án từ chối xóa. Hiện chặn đài có bất kỳ liên kết bảo trì nào; không có hành động Lưu trữ. Xóa đài không có liên kết cần trả khối về kho. |
 | D3 | Chờ phê duyệt riêng quy tắc chặn xóa/lưu trữ khi có `SCHEDULED` hoặc `IN_PROGRESS`. Chặn toàn bộ liên kết theo hành vi hiện có trong thời gian chờ. |
-| D5 | Màu cấu hình, mô tả/kết quả tùy chọn, Inter trong Figma và các mẫu bố cục trên là lựa chọn thiết kế; cần kiểm bản dựng thật. |
+| D5 | Đã duyệt hướng giao diện với sidebar xanh đậm, màu theo ngữ nghĩa và bố cục ở Figma. Giữ màu cấu hình cùng mô tả/kết quả bảo trì tùy chọn. Kiểm tra hiển thị và tương tác trên bản dựng khi triển khai. |
 
 - Ngày 1: kiểm tra hợp đồng hiện tại, cấu hình shadcn/Tailwind, shell và tài nguyên cục bộ. Ngày 2: kho, trạng thái, đài/tủ và các form. Ngày 3: giao dịch khe tủ, sức chứa, luồng lỗi và hoàn nguyên. Ngày 4: tổng quan và bảo trì FullCalendar. Ngày 5: tích hợp, kiểm tra mất mạng/khởi động lại, lỗi cũ/CSRF, và tập demo.
 - Giữ React/Vite + React Router, đích TypeScript, shadcn/ui/Tailwind/Lucide. Dùng React Hook Form/Zod và TanStack Query khi giúp triển khai; có thể giữ loader/action đang chạy trong mốc 5 ngày. Django và SQLite là lớp giao dịch và lưu trữ. Dùng một nguồn gốc cục bộ; đóng gói JS, CSS, icon, locale và phông cục bộ. Kiểm tra bản dựng từ `apps/web/dist/`, dùng localhost và thử khi ngắt Internet.
@@ -132,6 +160,6 @@ Sử dụng các phần tử có ngữ nghĩa (tiêu đề, `table`, `th`, label
 - P1: danh sách bảo trì, bấm ô ngày để tạo, đánh dấu quá hạn, xử lý trùng lịch theo đài, liên kết bộ đếm, sắp xếp tủ, làm mới tổng quan và cải thiện cách báo kho thiếu. Phạm vi MVP loại trừ đăng nhập, làm việc theo lô, hoàn tác, tự kiểm tương thích, nhiều kho, tài liệu đính kèm, theo dõi phần cứng và liên kết bảo trì với thay khối.
 - Prototype minh họa các bản ghi hư cấu và chuyển khung theo nút. Trường biểu mẫu trong trình diễn có dữ liệu điền sẵn; bộ lọc, tính toán, phân quyền thao tác theo dữ liệu, kiểm tra hợp lệ và lưu trữ thực thuộc bản triển khai. Các màn hình kiểm lỗi dùng tình huống mẫu; kết quả thực thi backend/offline cần được kiểm trên ứng dụng.
 
-**Kiểm tra prototype.** Đã đi qua FLW-01 bằng trình phát Figma, đối chiếu tổng vật lý 5 sau thay thế và mở lại kết quả bảo trì đã lưu. Đã chạy riêng nhánh chuyển vào vị trí 03, tháo khỏi vị trí 02, đổi lịch sang ngày 16/12 và hủy mà lịch vẫn còn. Các phiên bản breakpoint và tương tác bàn phím của ứng dụng cần kiểm khi triển khai.
+**Đối chiếu luồng.** Đã chạy mẫu chuyển Khối RF-02 từ 01 sang 03 và kiểm tổng hiển thị giữ nguyên. Đã tạo lịch nhiều ngày cho hai đài, mở chi tiết và lưu kết quả trong trình phát Figma. Dùng luồng Figma gốc để đối chiếu chuỗi thao tác đầy đủ và dữ liệu mẫu của FLW-01 đến FLW-03. Kiểm tra giao dịch, bàn phím, breakpoint và chạy offline trên bản dựng ứng dụng.
 
 Tài liệu thành phần: [shadcn/ui](https://ui.shadcn.com/docs/components), [FullCalendar React](https://fullcalendar.io/docs/react).
